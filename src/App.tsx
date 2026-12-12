@@ -1,7 +1,7 @@
-import { useCallback, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { BarTimeline } from './components/BarTimeline';
 import { HumanizeModal } from './components/HumanizeModal';
-import { PresetPanel } from './components/PresetPanel';
+import { PresetSection } from './components/PresetSection';
 import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
@@ -9,21 +9,24 @@ import { usePlayback } from './components/usePlayback';
 import { useShortcuts } from './components/useShortcuts';
 import { useConfirm } from './components/useConfirm';
 import { useProject } from './components/useStore';
+import { useProjectFiles } from './components/useProjectFiles';
 import { VelocityLane } from './components/VelocityLane';
-import { buildPreset, type Preset } from './data/presets';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
-  renamePattern, replacePatternContent, setSlotPattern, setSlotRepeats, setSlotTempo, type FillMode,
+  renamePattern, setSlotPattern, setSlotRepeats, setSlotTempo, type FillMode,
 } from './logic/arrangement';
 import { remapPattern, setCell, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
+import { loadSession, saveSession } from './logic/persistence';
 import { createProject, findPattern } from './logic/project';
 import { SUBDIVISION_LABELS } from './logic/timing';
 import { downloadMidi } from './midi/exporter';
 import type { Pattern, Subdivision, TimeSignature } from './types/sequencer';
 
-const store = createStore(createProject());
+const session = loadSession();
+const store = createStore(session.kind === 'ok' ? session.project : createProject());
 let clipboard: Pattern | null = null;
+const AUTOSAVE_MS = 400;
 
 export function App() {
   const project = useProject(store);
@@ -33,7 +36,7 @@ export function App() {
   const [loopBar, setLoopBar] = useState(true);
   const [focusTrack, setFocusTrack] = useState('snare');
   const [excludeMuted, setExcludeMuted] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(session.kind === 'error' ? session.message : null);
   const [note, setNote] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
@@ -55,6 +58,24 @@ export function App() {
       fail(err);
     }
   };
+
+  // Autosave: debounced write after each change; failures are shown, not swallowed.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const unsub = store.subscribe(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        try {
+          saveSession(store.get());
+        } catch (err) {
+          fail(err);
+        }
+      }, AUTOSAVE_MS);
+    });
+    return () => { clearTimeout(timer); unsub(); };
+  }, []);
+
+  const files = useProjectFiles({ store, confirm, fail, flash, onReplaced: () => setSelected(0) });
 
   const { playing, loading, playhead, togglePlay, unlock } = usePlayback({
     store,
@@ -100,30 +121,6 @@ export function App() {
     }
   };
 
-  const applyPreset = async (preset: Preset) => {
-    const shared = project.arrangement.filter((s) => s.patternId === pattern.id).length;
-    if (pattern.hits.length > 0) {
-      const ok = await confirm({
-        title: `Load ${preset.name}?`,
-        message: (
-          <>
-            <p>This replaces the {pattern.hits.length} hit(s) in “{pattern.name}”.</p>
-            {shared > 1 && <p>That pattern is used by {shared} bars. All of them change.</p>}
-            <p>Ctrl+Z undoes it.</p>
-          </>
-        ),
-        confirmLabel: 'replace',
-      });
-      if (!ok) return;
-    }
-    const content = buildPreset(preset, pattern.subdivision);
-    run((p) => {
-      const next = replacePatternContent(p, pattern.id, content);
-      // Untouched default names take the preset's name.
-      return /^Pattern \d+$/.test(pattern.name) ? renamePattern(next, pattern.id, preset.name) : next;
-    });
-  };
-
   const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) =>
     run((p) => setCell(p, pattern.id, trackId, step, velocity), group);
 
@@ -153,6 +150,9 @@ export function App() {
         onExcludeMuted={setExcludeMuted}
         humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
         onHumanize={() => setHumanizeOpen(true)}
+        onImportMid={files.importMid}
+        onSaveJson={files.saveJson}
+        onLoadJson={files.loadJson}
         onExport={() => {
           try {
             downloadMidi(store.get(), { excludeMuted });
@@ -191,7 +191,7 @@ export function App() {
         onRename={(name) => run((p) => renamePattern(p, pattern.id, name))}
       />
 
-      <PresetPanel onApply={applyPreset} />
+      <PresetSection project={project} pattern={pattern} run={run} confirm={confirm} flash={flash} fail={fail} />
 
       <section class="dh-card editor">
         <StepGrid
@@ -217,6 +217,8 @@ export function App() {
       </section>
 
       {confirmDialog}
+      {files.elements}
+
 
       {humanizeOpen && (
         <HumanizeModal

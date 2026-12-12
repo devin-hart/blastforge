@@ -22,6 +22,9 @@ interface Props {
   /** 'song' | 'bar' | null — where humanize is active for the selected bar. */
   humanizeScope: 'song' | 'bar' | null;
   onHumanize: () => void;
+  onImportMid: () => void;
+  onSaveJson: () => void;
+  onLoadJson: () => void;
 }
 
 export function TransportBar(props: Props) {
@@ -105,6 +108,11 @@ export function TransportBar(props: Props) {
         <span>exclude muted</span>
       </label>
       <button type="button" class="link-btn" onClick={props.onExport}>[ export .mid ]</button>
+      <span class="file-actions">
+        <button type="button" class="link-btn" onClick={props.onImportMid} title="Load a .mid file (or drop one on the page)">[import .mid]</button>
+        <button type="button" class="link-btn" onClick={props.onSaveJson} title="Download the whole project as a backup file">[save .json]</button>
+        <button type="button" class="link-btn" onClick={props.onLoadJson} title="Load a project backup">[load .json]</button>
+      </span>
     </div>
   );
 }
