@@ -6,6 +6,7 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
+- **Phase 5 done — roadmap complete** (2026-12-12). Working: `[copy link]` puts the song in the URL fragment (`#s=`, compact format + deflate-raw + base64url; dirt_haven 431 chars, KVLT ~1.7k); opening a link (page load or hash change) confirms before replacing a non-empty song, is undoable, and clears the fragment; damaged/cut-off/newer links show clear errors. Humanizer re-keyed so shared songs keep their exact feel. 85 Vitest tests pass; build passes; browser click-through done.
 - **Phase 4 done** (2026-12-12). Working: velocity-layered preview (52 samples, 4 layers × 2 takes for kick/snare, round-robin, (v/top)² gain); `.mid` import via button or drag-and-drop (replaces song after confirm, undoable), verified identical round-trip on both `drum-maker` files; debounced localStorage autosave with restore on open and loud fallback for unreadable sessions; user presets ("Yours" group, save/apply/delete); `.json` project save/load. 80 Vitest tests pass; build passes; browser click-through done.
 - **Phase 3 done** (2026-12-12). Working: humanizer (derived clipped-Gaussian offsets, ⅛-step drift cap, accent protection, flam guard, lockRepeats, song/bar scopes) applied in render for playback + export; Humanize dialog with live preview (cancel discards via `store.cancelGroup`), re-roll, reset, in-dialog play + Space; transport badge `[humanize · song|bar]`. Themed confirm dialog replaced all `window.confirm`. 60 Vitest tests pass; build passes; browser click-through done.
 - **Phase 2 done** (2026-12-12). Working: song timeline (add/duplicate/delete/reorder bars, repeats, per-bar tempo, pattern linking with ⧉ marker, rename), loop-bar vs play-song with follow and seamless mode switching, 8 presets, row fill menu, undo/redo + bar copy/paste shortcuts, multi-bar export with tempo/meter changes. 50 Vitest tests pass; build passes; browser click-through done.
@@ -14,7 +15,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 - Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
 ## Next Step
-- Phase 5, step 1: share links — encode the project (compressed JSON) in the URL fragment, "Copy link" button, load on open (confirm before replacing a non-empty song).
+- Roadmap done. Open items: deploy to `drums.dirthaven.net` (user), listen-test velocity layers + humanize, Safari `.ogg`, touch devices. Then pick from the Backlog.
 
 ---
 
@@ -107,7 +108,7 @@ Tracks can be hidden per project. Only a GM map ships initially, labelled "Gener
 - **Subdivision change** per pattern: hits whose tick position lands exactly on the new grid are remapped; others prompt "N hits will be dropped / moved to nearest step (kept as microTiming)" before applying.
 
 ## 5. Humanizer (non-destructive, derived)
-Offsets are **not stored per hit**. They are computed at playback/export from humanize params + a hash of `(seed, slotId, repeatIndex, hitId)`, so repeated slots get different feel and edits never reshuffle other hits. The seed only picks *which* values; params bound *how far*.
+Offsets are **not stored per hit**. They are computed at playback/export from humanize params + a hash of `(seed, slotIndex, repeatIndex, trackId@stepIndex~microTimingOffset)`, so repeated slots get different feel and edits never reshuffle other hits. Keys use positions and hit content, never generated ids, so share links, backups and undo reproduce the same feel; moving a bar to another position re-rolls its feel. The seed only picks *which* values; params bound *how far*.
 
 - **Params** (`HumanizeParams`): `seed`, `velocityVariance` (0–25), `protectAccents` (bool; base velocity ≥ 115 limited to ±3), `timingDrift` (0–15 ticks), `bias` (−10…+10 ticks), `flamGuard` (bool), `lockRepeats` (bool).
 - **Defaults** when the modal opens with no params: velocity ±6, drift ±3 ticks, bias 0, protectAccents on, flamGuard on, lockRepeats off.
@@ -184,6 +185,13 @@ src/App.tsx
 4. **Import & persistence:** importer, export→import round-trip test, localStorage autosave, user presets, JSON backup.
 5. **Share links:** project encoded in the URL fragment (compressed JSON), "Copy link" button, load on open. No backend.
 
+### Share link format (v1)
+`#s=` + base64url(deflate-raw(JSON)) of `{v, t: title, b: tempo, m: drumMapId, h: humanize|0, k: tracks|0, f?: flags, p: patterns, a: slots}`:
+- `k`: 0 = default track list; else per track an index into the default list or `[id, name, note, sampleKey]`. `f`: per-track bits 1 mute / 2 solo / 4 hidden, omitted when all clear.
+- `p`: `[name, num, den, subdivision, humanize|0, [track, step, velocity, micro, …]]`; humanize = `[seed, vel, protect, drift, bias, flam, lock]` with 0/1 booleans.
+- `a`: `[patternIndex, repeats, tempo|0]`.
+- Ids are regenerated on load. Links > 2,000 characters copy with a warning. User presets are not included.
+
 **Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes; may be unnecessary if Kvlt accepts GM), metronome/count-in.
 
 ## Decisions Log
@@ -212,6 +220,8 @@ src/App.tsx
 - 2026-12-12 — Applying a preset to a pattern still named "Pattern N" renames it to the preset; confirms before replacing existing hits (and says how many bars share the pattern).
 - 2026-12-12 — Presets panel is a horizontal strip (`PresetPanel.tsx`), not a sidebar: the grid needs the width.
 - 2026-12-12 — Row fill sets the row to exactly the fill (other steps cleared); existing hits on fill steps keep their velocity.
+- 2026-12-12 — Share links use a compact format (positions instead of ids, default tracks as 0): ~3× shorter than raw project JSON. Native `CompressionStream`, no dependency. Fragment is cleared after opening so a reload doesn't re-apply it.
+- 2026-12-12 — Humanizer hash keyed on slot index + hit content instead of slot/hit ids (ids are regenerated by share links; keying on them changed the feel). Changes the feel of songs humanized before this; moving a bar re-rolls its feel.
 - 2026-12-12 — Preview velocity: layers + round-robin + squared gain curve (user: velocity slider barely audible — only 2 kick/snare samples and a near-flat gain). Sample budget raised 500 KB → ~1 MB (user approved).
 - 2026-12-12 — Import picks the coarsest fitting grid per bar (spec said finest; finest turns plain 16ths into 32T-sized grids) and merges identical consecutive bars into repeats.
 - 2026-12-12 — Import and JSON load replace the whole song (confirm + undo) rather than appending.

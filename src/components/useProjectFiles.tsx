@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Store } from '../logic/history';
 import { downloadBlob, projectFromJson, projectToJson, safeFileName } from '../logic/persistence';
+import { decodeShare, encodeShare, isShareHash, LONG_LINK } from '../logic/share';
 import { importMidi } from '../midi/importer';
 import type { Project } from '../types/sequencer';
 import type { ConfirmOptions } from './useConfirm';
@@ -14,7 +15,7 @@ interface Options {
   onReplaced: () => void;
 }
 
-/** .mid import, .json backup save/load, and drag-and-drop of either onto the page. */
+/** .mid import, .json backup save/load, drag-and-drop of either, and share links (#s=…). */
 export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Options) {
   const midInput = useRef<HTMLInputElement>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
@@ -65,6 +66,27 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
       opts.current.fail(err);
     }
   };
+
+  // Share links: load on open and whenever the fragment changes, then clear it so a reload
+  // doesn't re-apply the link over later edits.
+  useEffect(() => {
+    const openLink = async () => {
+      const hash = location.hash;
+      if (!isShareHash(hash)) return;
+      history.replaceState(null, '', location.pathname + location.search);
+      try {
+        const p = await decodeShare(hash);
+        const hits = p.patterns.reduce((n, x) => n + x.hits.length, 0);
+        const details = [`“${p.title}”: ${p.arrangement.length} bar slot(s), ${hits} hit(s), ${p.tempo} BPM.`];
+        if (await replace(p, 'Open shared song?', details)) opts.current.flash(`opened “${p.title}”`);
+      } catch (err) {
+        opts.current.fail(err);
+      }
+    };
+    void openLink();
+    window.addEventListener('hashchange', openLink);
+    return () => window.removeEventListener('hashchange', openLink);
+  }, []);
 
   useEffect(() => {
     const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes('Files') ?? false;
@@ -117,6 +139,24 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
         downloadBlob(projectToJson(p), 'application/json', `${safeFileName(p.title)}.blastforge.json`);
       } catch (err) {
         opts.current.fail(err);
+      }
+    },
+    copyLink: async () => {
+      let url: string;
+      try {
+        url = `${location.origin}${location.pathname}${await encodeShare(store.get())}`;
+      } catch (err) {
+        return opts.current.fail(err);
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch (err) {
+        return opts.current.fail(`Couldn't copy to the clipboard (${err instanceof Error ? err.message : String(err)}).`);
+      }
+      if (url.length > LONG_LINK) {
+        opts.current.fail(`Link copied, but it's ${url.length.toLocaleString()} characters long. Some chat apps and forums cut links over ${LONG_LINK.toLocaleString()} characters. If it arrives broken, send a .json backup instead.`);
+      } else {
+        opts.current.flash(`link copied (${url.length} characters)`);
       }
     },
     elements,

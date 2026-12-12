@@ -25,6 +25,7 @@ interface Props {
   onImportMid: () => void;
   onSaveJson: () => void;
   onLoadJson: () => void;
+  onCopyLink: () => void;
 }
 
 export function TransportBar(props: Props) {
@@ -112,6 +113,7 @@ export function TransportBar(props: Props) {
         <button type="button" class="link-btn" onClick={props.onImportMid} title="Load a .mid file (or drop one on the page)">[import .mid]</button>
         <button type="button" class="link-btn" onClick={props.onSaveJson} title="Download the whole project as a backup file">[save .json]</button>
         <button type="button" class="link-btn" onClick={props.onLoadJson} title="Load a project backup">[load .json]</button>
+        <button type="button" class="link-btn" onClick={props.onCopyLink} title="Copy a link that opens this song (nothing is uploaded)">[copy link]</button>
       </span>
     </div>
   );

@@ -153,6 +153,7 @@ export function App() {
         onImportMid={files.importMid}
         onSaveJson={files.saveJson}
         onLoadJson={files.loadJson}
+        onCopyLink={files.copyLink}
         onExport={() => {
           try {
             downloadMidi(store.get(), { excludeMuted });
