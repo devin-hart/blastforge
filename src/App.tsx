@@ -16,8 +16,7 @@ import { useBarView } from './components/useBarView';
 import { ViewBarsPicker } from './components/ViewBarsPicker';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
-  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode,
-} from './logic/arrangement';
+  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode, ensureSlots } from './logic/arrangement';
 import { remapPattern, setCell, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
 import { loadSession, saveSession } from './logic/persistence';
@@ -90,7 +89,7 @@ export function App() {
     // [loop bar] loops every bar on screen, so you hear what you see.
     loopRange: () => {
       const { loopBar: on, view: v } = loopRef.current;
-      return on ? [v.start, v.start + v.count - 1] : null;
+      return on ? [v.start, v.loopEnd] : null;
     },
     onSlotChange: setSelected,
     onError: setError,
@@ -139,8 +138,18 @@ export function App() {
     const track = store.get().tracks.find((t) => t.id === trackId);
     if (track) audition(track.id, track.sampleKey, velocity);
   };
-  const onSetCell = (patternId: string, trackId: string, step: number, velocity: number | null, group: string) => {
-    run((p) => setCell(p, patternId, trackId, step, velocity), group);
+  /** Select a song bar; a placeholder bar past the end is created first (with any bars before it). */
+  const selectSlot = (slotIndex: number) => {
+    if (slotIndex >= store.get().arrangement.length) run((p) => ensureSlots(p, slotIndex));
+    setSelected(slotIndex);
+  };
+  const onSetCell = (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => {
+    const creating = slotIndex >= store.get().arrangement.length;
+    run((p) => {
+      const q = ensureSlots(p, slotIndex);
+      return setCell(q, q.arrangement[slotIndex].patternId, trackId, step, velocity);
+    }, group);
+    if (creating) setSelected(slotIndex);
     if (velocity === null) return;
     if (group.startsWith('lane-')) heard.current.lane = { trackId, velocity };
     else if (group !== heard.current.paintGroup) {
@@ -236,12 +245,12 @@ export function App() {
       <PresetSection project={project} pattern={pattern} run={run} confirm={confirm} flash={flash} fail={fail} />
 
       <section class="dh-card editor">
-        <ViewBarsPicker viewBars={view.viewBars} shown={view.count} songBars={project.arrangement.length} onChange={view.setViewBars} />
+        <ViewBarsPicker viewBars={view.viewBars} onChange={view.setViewBars} />
         <StepGrid
           segments={view.segments}
           tracks={project.tracks}
           selectedSlot={selected}
-          onSelectSlot={setSelected}
+          onSelectSlot={selectSlot}
           playhead={playhead}
           focusTrack={focused.id}
           onFocus={setFocusTrack}
@@ -252,7 +261,7 @@ export function App() {
           onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
           onFirstInteraction={unlock}
         />
-        <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={setSelected} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
+        <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
         <p class="hint">
           New here? See <a href="#how-it-works">[how it works]</a> below.
         </p>

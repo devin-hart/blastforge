@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addSlot, deleteSlot, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
+  addSlot, deleteSlot, ensureSlots, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
   setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo,
 } from './arrangement';
 import { remapPattern, setCell } from './edits';
@@ -10,6 +10,18 @@ const rowSteps = (p: ReturnType<typeof createProject>, pid: string, track: strin
   findPattern(p, pid).hits.filter((h) => h.trackId === track).map((h) => h.stepIndex).sort((a, b) => a - b);
 
 describe('slots', () => {
+  it('ensureSlots appends empty bars matching the last bar', () => {
+    let p = createProject();
+    p = { ...p, patterns: [{ ...p.patterns[0], timeSignature: [6, 8], subdivision: '16' }] };
+    const q = ensureSlots(p, 3);
+    expect(q.arrangement).toHaveLength(4);
+    const pats = q.arrangement.map((s) => findPattern(q, s.patternId));
+    expect(new Set(pats.map((x) => x.id)).size).toBe(4);
+    expect(pats.slice(1).every((x) => x.hits.length === 0 && x.timeSignature[0] === 6)).toBe(true);
+    expect(ensureSlots(q, 2)).toBe(q);
+    expect(() => ensureSlots(q, -1)).toThrow();
+  });
+
   it('adds an empty slot inheriting meter/grid', () => {
     let p = createProject();
     p = remapPattern(p, p.patterns[0].id, [6, 8], '16').project;

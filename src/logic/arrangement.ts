@@ -66,6 +66,14 @@ export function addSlot(project: Project, afterIndex: number): Project {
   return insertPatternSlot(project, afterIndex, pattern);
 }
 
+/** Append empty bars (like [+] on the last bar) until slot `index` exists. */
+export function ensureSlots(project: Project, index: number): Project {
+  if (!Number.isInteger(index) || index < 0) throw new Error(`ensureSlots: bad index ${index}`);
+  let p = project;
+  while (p.arrangement.length <= index) p = addSlot(p, p.arrangement.length - 1);
+  return p;
+}
+
 /** Independent copy of a slot's pattern, inserted after it with the same repeats/tempo. */
 export function duplicateSlot(project: Project, index: number): Project {
   const slot = slotAt(project, index);

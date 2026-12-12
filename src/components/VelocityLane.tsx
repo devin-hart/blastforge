@@ -10,7 +10,7 @@ interface Props {
   track: Track;
   selectedSlot: number;
   onSelectSlot: (slotIndex: number) => void;
-  onSetCell: (patternId: string, trackId: string, step: number, velocity: number | null, group: string) => void;
+  onSetCell: (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => void;
   onGestureEnd: () => void;
 }
 
@@ -32,10 +32,11 @@ export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSe
     const rect = col.getBoundingClientRect();
     const v = clampVelocity(((rect.bottom - y) / rect.height) * 127);
     const { segments: segs, track: t } = cb.current;
-    const pattern = segs[seg]?.pattern;
-    if (!pattern) return;
+    const segment = segs[seg];
+    if (!segment || segment.placeholder) return;
+    const pattern = segment.pattern;
     const set = (s: number, vel: number) => {
-      if (primaryHit(hitsAt(pattern, t.id, s))) cb.current.onSetCell(pattern.id, t.id, s, clampVelocity(vel), group.current!);
+      if (primaryHit(hitsAt(pattern, t.id, s))) cb.current.onSetCell(segment.slotIndex, t.id, s, clampVelocity(vel), group.current!);
     };
     // Interpolate across columns skipped by a fast drag (within one bar).
     const prev = last.current;
@@ -85,11 +86,11 @@ export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSe
             return (
               <div
                 key={`${si}-${s}`}
-                class={`lane-col ${s % spb === 0 ? 'beat' : ''} ${s === 0 && si > 0 ? 'bar-start' : ''} ${dim ? 'other-bar' : ''} ${hit ? '' : 'empty'}`}
+                class={`lane-col ${s % spb === 0 ? 'beat' : ''} ${s === 0 && si > 0 ? 'bar-start' : ''} ${dim ? 'other-bar' : ''} ${segment.placeholder ? 'placeholder' : ''} ${hit ? '' : 'empty'}`}
                 data-lane-seg={si}
                 data-lane-step={s}
                 onPointerDown={(e) => {
-                  if (e.button !== 0) return;
+                  if (e.button !== 0 || segment.placeholder) return;
                   e.preventDefault();
                   if (segment.slotIndex !== selectedSlot) onSelectSlot(segment.slotIndex);
                   laneGesture += 1;

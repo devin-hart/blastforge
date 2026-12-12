@@ -84,7 +84,7 @@
 .view-bars .link-btn.active { color: var(--link); }
 .muted-note { color: var(--muted); font-size: 0.85rem; }
 
-.grid.multi { grid-template-rows: 26px; }
+.grid { grid-template-rows: 26px; }
 .bar-head {
   height: 26px;
   overflow: hidden;
@@ -110,3 +110,10 @@
 .cell.bar-start, .lane-col.bar-start, .step-num.bar-start { border-left: 3px solid #5e1a22; }
 .cell.other-bar { filter: brightness(0.82); }
 .lane-col.other-bar { filter: brightness(0.82); }
+.bar-head-idx { color: var(--fg); }
+.bar-head.selected .bar-head-idx { color: var(--link); }
+.bar-head.placeholder { color: var(--muted); font-style: italic; border-left-style: dashed; }
+.cell.placeholder { background: #0f0d0d; border-left-color: #0a0808; }
+.cell.placeholder.beat { border-left: 2px dashed #2a2523; }
+.cell.placeholder.bar-start { border-left: 3px dashed #5e1a22; }
+.lane-col.placeholder { background: #0b0909; cursor: default; }

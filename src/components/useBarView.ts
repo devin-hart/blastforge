@@ -6,11 +6,12 @@ export type ViewBars = 1 | 2 | 4;
 export const VIEW_BAR_OPTIONS: ViewBars[] = [1, 2, 4];
 const KEY = 'blastforge:viewBars';
 
-/** One bar shown in the grid. */
+/** One bar shown in the grid. A placeholder is a bar past the end of the song: empty until you click in it. */
 export interface Segment {
   slotIndex: number;
   pattern: Pattern;
   repeats: number;
+  placeholder: boolean;
 }
 
 function stored(): ViewBars {
@@ -26,17 +27,19 @@ export function useBarView(project: Project, selected: number) {
   const [viewBars, setViewBarsState] = useState<ViewBars>(stored);
   const startRef = useRef(0);
   const len = project.arrangement.length;
-  const count = Math.min(viewBars, len);
-  let start = Math.max(0, Math.min(startRef.current, len - count));
+  // Always show `viewBars` bars; the window starts on a real bar and always contains the selected one.
+  let start = Math.max(0, Math.min(startRef.current, len - 1));
   if (selected < start) start = selected;
-  if (selected >= start + count) start = selected - count + 1;
+  if (selected >= start + viewBars) start = selected - viewBars + 1;
   startRef.current = start;
 
-  const segments: Segment[] = project.arrangement.slice(start, start + count).map((slot, i) => ({
-    slotIndex: start + i,
-    pattern: findPattern(project, slot.patternId),
-    repeats: slot.repeats,
-  }));
+  const last = findPattern(project, project.arrangement[len - 1].patternId);
+  const segments: Segment[] = Array.from({ length: viewBars }, (_, i) => {
+    const slotIndex = start + i;
+    const slot = project.arrangement[slotIndex];
+    if (slot) return { slotIndex, pattern: findPattern(project, slot.patternId), repeats: slot.repeats, placeholder: false };
+    return { slotIndex, pattern: placeholderPattern(last, slotIndex), repeats: 1, placeholder: true };
+  });
 
   return {
     viewBars,
@@ -45,7 +48,13 @@ export function useBarView(project: Project, selected: number) {
       setViewBarsState(v);
     },
     start,
-    count,
+    /** Last real (non-placeholder) bar on screen: [loop bar] plays start..loopEnd. */
+    loopEnd: Math.min(start + viewBars, len) - 1,
     segments,
   };
+}
+
+/** Empty stand-in with the last bar's meter and grid (what [+] would create). */
+function placeholderPattern(last: Pattern, slotIndex: number): Pattern {
+  return { id: `placeholder-${slotIndex}`, name: 'new bar', timeSignature: last.timeSignature, subdivision: last.subdivision, humanize: null, hits: [] };
 }

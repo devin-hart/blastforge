@@ -13,8 +13,8 @@ interface Props {
   focusTrack: string;
   onFocus: (trackId: string) => void;
   onSelectSlot: (slotIndex: number) => void;
-  /** Set a cell; `group` collapses one drag gesture into a single undo step. */
-  onSetCell: (patternId: string, trackId: string, step: number, velocity: number | null, group: string) => void;
+  /** Set a cell in song bar `slotIndex` (created if it's a placeholder); `group` = one undo step per drag. */
+  onSetCell: (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => void;
   onGestureEnd: () => void;
   onToggleMute: (trackId: string) => void;
   onToggleSolo: (trackId: string) => void;
@@ -25,7 +25,7 @@ interface Props {
 
 interface Gesture {
   seg: number;
-  patternId: string;
+  slotIndex: number;
   trackId: string;
   velocity: number | null;
   group: string;
@@ -81,7 +81,7 @@ export function StepGrid(props: Props) {
       for (let s = g.last + dir; s !== target + dir; s += dir) {
         if (g.visited.has(s)) continue;
         g.visited.add(s);
-        propsRef.current.onSetCell(g.patternId, g.trackId, s, g.velocity, g.group);
+        propsRef.current.onSetCell(g.slotIndex, g.trackId, s, g.velocity, g.group);
       }
       g.last = target;
     };
@@ -105,40 +105,36 @@ export function StepGrid(props: Props) {
     e.preventDefault();
     props.onFirstInteraction();
     const segment = segments[seg];
-    if (segment.slotIndex !== selectedSlot) props.onSelectSlot(segment.slotIndex);
     const clear = e.button === 2 || e.altKey;
+    if (segment.placeholder && clear) return; // nothing to clear, and don't create a bar for it
+    if (segment.slotIndex !== selectedSlot && !segment.placeholder) props.onSelectSlot(segment.slotIndex);
     const current = primaryHit(hitsAt(segment.pattern, trackId, step));
     const velocity = clear ? null : nextCycleVelocity(current?.velocity ?? null);
     gestureCounter += 1;
-    const g: Gesture = { seg, patternId: segment.pattern.id, trackId, velocity, group: `paint-${gestureCounter}`, visited: new Set([step]), last: step };
+    const g: Gesture = { seg, slotIndex: segment.slotIndex, trackId, velocity, group: `paint-${gestureCounter}`, visited: new Set([step]), last: step };
     gesture.current = g;
-    props.onSetCell(segment.pattern.id, trackId, step, velocity, g.group);
+    props.onSetCell(segment.slotIndex, trackId, step, velocity, g.group);
   };
 
   const visible = tracks.filter((t) => !t.hidden);
-  const multi = segments.length > 1;
 
   return (
     <div class="grid-scroll">
-      <div class={`grid ${multi ? 'multi' : ''}`} style={{ gridTemplateColumns: gridColumns(segments) }} onContextMenu={(e) => e.preventDefault()} role="grid">
-        {multi && (
-          <>
-            <div class="grid-corner bar-corner" />
-            {segments.map((seg) => (
-              <button
-                key={`bar-${seg.slotIndex}`}
-                type="button"
-                class={`bar-head ${seg.slotIndex === selectedSlot ? 'selected' : ''} ${playhead?.slotIndex === seg.slotIndex ? 'playing' : ''}`}
-                style={{ gridColumn: `span ${stepCountOf(seg.pattern)}` }}
-                onClick={() => props.onSelectSlot(seg.slotIndex)}
-                title="Select this bar"
-              >
-                <span class="bar-head-idx">{seg.slotIndex + 1}</span> {seg.pattern.name}
-                {seg.repeats > 1 && <span class="bar-head-meta"> ×{seg.repeats}</span>}
-              </button>
-            ))}
-          </>
-        )}
+      <div class="grid" style={{ gridTemplateColumns: gridColumns(segments) }} onContextMenu={(e) => e.preventDefault()} role="grid">
+        <div class="grid-corner bar-corner" />
+        {segments.map((seg) => (
+          <button
+            key={`bar-${seg.slotIndex}`}
+            type="button"
+            class={`bar-head ${seg.slotIndex === selectedSlot && !seg.placeholder ? 'selected' : ''} ${seg.placeholder ? 'placeholder' : ''} ${playhead?.slotIndex === seg.slotIndex ? 'playing' : ''}`}
+            style={{ gridColumn: `span ${stepCountOf(seg.pattern)}` }}
+            onClick={() => props.onSelectSlot(seg.slotIndex)}
+            title={seg.placeholder ? 'Not in the song yet: click a square (or here) to add this bar' : 'Select this bar'}
+          >
+            <span class="bar-head-idx">Bar {seg.slotIndex + 1}</span> {seg.placeholder ? '+ new' : seg.pattern.name}
+            {seg.repeats > 1 && <span class="bar-head-meta"> ×{seg.repeats}</span>}
+          </button>
+        ))}
         <div class="grid-corner" />
         {segments.map((seg, si) => {
           const steps = stepCountOf(seg.pattern);
@@ -213,6 +209,7 @@ function Row({ track, segments, playhead, selectedSlot, startGesture, props }: R
             s === 0 && si > 0 ? 'bar-start' : '',
             beatIdx % 2 === 1 ? 'alt' : '',
             dim ? 'other-bar' : '',
+            seg.placeholder ? 'placeholder' : '',
             playStep === s ? 'playing' : '',
             primary ? `on ${tierClass(primary.velocity)}` : '',
             hits.length > 1 ? 'stacked' : '',
