@@ -6,7 +6,7 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
-- **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), undo store (no UI/shortcuts yet). 24 Vitest tests pass; build passes.
+- **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), Space play/stop, undo store (no UI/shortcuts yet). 24 Vitest tests pass; build passes.
 - Not yet verified: Safari `.ogg` decoding; subdivision-change confirm dialog clicked through in a browser (logic is unit-tested); touch devices.
 - Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
@@ -170,7 +170,7 @@ src/App.tsx
 
 ## Roadmap
 1. **Core:** types, GM map, store with undo history, sample pipeline, audio engine, StepGrid + VelocityLane, TransportBar (play/stop, BPM, subdivision, velocity cycling), **basic `.mid` export** (§7), Vitest set up with timing + export tests.
-2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, row fill menu, shortcuts (Space, Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V). Export covers the full arrangement + tempo changes.
+2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, row fill menu, shortcuts (Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V). *(Space play/stop shipped early in Phase 1.)* Export covers the full arrangement + tempo changes.
 3. **Humanizer:** derived offsets, song + pattern scopes, flam guard, modal with live preview. Tests for bounds, distribution, cap, lockRepeats.
 4. **Import & persistence:** importer, export→import round-trip test, localStorage autosave, user presets, JSON backup.
 5. **Share links:** project encoded in the URL fragment (compressed JSON), "Copy link" button, load on open. No backend.
@@ -197,6 +197,7 @@ src/App.tsx
 - 2026-12-12 — `8th` subdivision offered alongside 16/32/16T/32T (spec listed its tick value).
 - 2026-12-12 — Drag painting and lane drags fill skipped steps (fast pointer moves skip cells).
 - 2026-12-12 — Mid-play tempo change re-anchors the loop at the scheduler cursor, not currentTime (currentTime caused a short gap).
+- 2026-12-12 — Space play/stop pulled into Phase 1 (user request). Ignored while typing in text/number fields, selects, checkboxes; keyup is swallowed so a focused button isn't also clicked.
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.

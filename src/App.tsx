@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AudioEngine } from './audio/engine';
 import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
@@ -14,6 +14,13 @@ import type { Subdivision, TimeSignature } from './types/sequencer';
 const store = createStore(createProject());
 const engine = new AudioEngine();
 let audioUnlocked = false;
+
+/** Elements where Space must keep its normal meaning (typing, opening a select, toggling a checkbox). */
+function spaceBelongsTo(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
+  return target instanceof HTMLInputElement && target.type !== 'range';
+}
 
 export function App() {
   const project = useProject(store);
@@ -71,6 +78,28 @@ export function App() {
       (err) => { setLoading(false); fail(err); },
     );
   };
+
+  const togglePlayRef = useRef(togglePlay);
+  togglePlayRef.current = togglePlay;
+
+  // Space: play/stop. Handled on keydown; keyup is also swallowed so a focused button isn't clicked too.
+  useEffect(() => {
+    const isSpace = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey;
+    const down = (e: KeyboardEvent) => {
+      if (!isSpace(e) || spaceBelongsTo(e.target)) return;
+      e.preventDefault();
+      if (!e.repeat) togglePlayRef.current();
+    };
+    const up = (e: KeyboardEvent) => {
+      if (isSpace(e) && !spaceBelongsTo(e.target)) e.preventDefault();
+    };
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+    };
+  }, []);
 
   const regrid = (ts: TimeSignature, sub: Subdivision) => {
     try {
@@ -147,7 +176,7 @@ export function App() {
         <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={() => store.endGroup()} />
         <p class="hint">
           click: accent → normal → ghost → off · right-click / alt+click: clear · drag: paint row ·
-          click a track name to edit its velocities below
+          click a track name to edit its velocities below · space: play/stop
         </p>
       </section>
 
