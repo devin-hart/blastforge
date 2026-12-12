@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addSlot, deleteSlot, duplicateSlot, fillRow, fillSteps, moveSlot, renamePattern,
+  setSlotPattern, setSlotRepeats, setSlotTempo,
+} from './arrangement';
+import { remapPattern, setCell } from './edits';
+import { createProject, findPattern } from './project';
+
+const rowSteps = (p: ReturnType<typeof createProject>, pid: string, track: string) =>
+  findPattern(p, pid).hits.filter((h) => h.trackId === track).map((h) => h.stepIndex).sort((a, b) => a - b);
+
+describe('slots', () => {
+  it('adds an empty slot inheriting meter/grid', () => {
+    let p = createProject();
+    p = remapPattern(p, p.patterns[0].id, [6, 8], '16').project;
+    p = addSlot(p, 0);
+    expect(p.arrangement).toHaveLength(2);
+    const added = findPattern(p, p.arrangement[1].patternId);
+    expect(added.timeSignature).toEqual([6, 8]);
+    expect(added.hits).toHaveLength(0);
+    expect(added.name).toBe('Pattern 2');
+  });
+
+  it('duplicates as an independent copy', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'kick', 0, 122);
+    p = setSlotRepeats(p, 0, 4);
+    p = duplicateSlot(p, 0);
+    const copyId = p.arrangement[1].patternId;
+    expect(copyId).not.toBe(pid);
+    expect(p.arrangement[1].repeats).toBe(4);
+    p = setCell(p, copyId, 'snare', 4, 95);
+    expect(findPattern(p, pid).hits).toHaveLength(1);
+    expect(findPattern(p, copyId).hits).toHaveLength(2);
+    expect(findPattern(p, copyId).hits[0].id).not.toBe(findPattern(p, pid).hits[0].id);
+  });
+
+  it('reorders, clamps repeats/tempo, and refuses to delete the last slot', () => {
+    let p = addSlot(createProject(), 0);
+    const [a, b] = p.arrangement.map((s) => s.id);
+    p = moveSlot(p, 0, 1);
+    expect(p.arrangement.map((s) => s.id)).toEqual([b, a]);
+    expect(moveSlot(p, 1, 1)).toBe(p);
+    p = setSlotRepeats(p, 0, 999);
+    expect(p.arrangement[0].repeats).toBe(64);
+    p = setSlotTempo(p, 0, 180);
+    expect(p.arrangement[0].tempo).toBe(180);
+    p = setSlotTempo(p, 0, null);
+    expect(p.arrangement[0].tempo).toBeNull();
+    p = deleteSlot(p, 0);
+    expect(p.patterns).toHaveLength(1);
+    expect(() => deleteSlot(p, 0)).toThrow(/only bar/);
+  });
+
+  it('links slots to a shared pattern and drops orphans', () => {
+    let p = addSlot(createProject(), 0);
+    const first = p.arrangement[0].patternId;
+    p = setSlotPattern(p, 1, first);
+    expect(p.arrangement[1].patternId).toBe(first);
+    expect(p.patterns).toHaveLength(1);
+  });
+
+  it('renames, ignoring blank names', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = renamePattern(p, pid, '  Intro Blast ');
+    expect(findPattern(p, pid).name).toBe('Intro Blast');
+    expect(renamePattern(p, pid, '   ')).toBe(p);
+  });
+});
+
+describe('fillRow', () => {
+  it('computes fill steps per subdivision', () => {
+    const p = createProject();
+    expect(fillSteps(p.patterns[0], 'quarters')).toEqual([0, 4, 8, 12]);
+    const t = remapPattern(p, p.patterns[0].id, [4, 4], '16T').project;
+    expect(fillSteps(t.patterns[0], 'quarters')).toEqual([0, 6, 12, 18]);
+  });
+
+  it('sets the row exactly, keeping existing velocities', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'kick', 0, 127);
+    p = setCell(p, pid, 'kick', 1, 60);
+    p = setCell(p, pid, 'snare', 3, 95);
+    p = fillRow(p, pid, 'kick', 'even');
+    expect(rowSteps(p, pid, 'kick')).toEqual([0, 2, 4, 6, 8, 10, 12, 14]);
+    expect(findPattern(p, pid).hits.find((h) => h.trackId === 'kick' && h.stepIndex === 0)!.velocity).toBe(127);
+    expect(findPattern(p, pid).hits.find((h) => h.trackId === 'kick' && h.stepIndex === 2)!.velocity).toBe(95);
+    expect(rowSteps(p, pid, 'snare')).toEqual([3]);
+    p = fillRow(p, pid, 'kick', 'clear');
+    expect(rowSteps(p, pid, 'kick')).toEqual([]);
+    expect(fillRow(p, pid, 'kick', 'clear')).toBe(p);
+  });
+});

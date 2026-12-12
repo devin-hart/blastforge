@@ -6,12 +6,13 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
-- **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), Space play/stop, undo store (no UI/shortcuts yet). 24 Vitest tests pass; build passes.
-- Not yet verified: Safari `.ogg` decoding; subdivision-change confirm dialog clicked through in a browser (logic is unit-tested); touch devices.
+- **Phase 2 done** (2026-12-12). Working: song timeline (add/duplicate/delete/reorder bars, repeats, per-bar tempo, pattern linking with ⧉ marker, rename), loop-bar vs play-song with follow and seamless mode switching, 8 presets, row fill menu, undo/redo + bar copy/paste shortcuts, multi-bar export with tempo/meter changes. 50 Vitest tests pass; build passes; browser click-through done.
+- **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), Space play/stop, undo store.
+- Not yet verified: Safari `.ogg` decoding; `window.confirm` prompts (regrid, preset replace) clicked through in a browser (logic is unit-tested); touch devices.
 - Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
 ## Next Step
-- Phase 2, step 1: pattern library + `BarTimeline.tsx` (add/duplicate/reorder slots, repeats, slot tempo) and make the grid edit the selected slot's pattern instead of `patterns[0]`.
+- Phase 3, step 1: `src/logic/humanizer.ts` — seeded hash `(seed, slotId, repeatIndex, hitId)` → clipped-Gaussian offsets per SPEC §5, applied inside `renderProject`; unit tests for bounds, step cap, lockRepeats, flam guard.
 
 ---
 
@@ -152,7 +153,7 @@ src/audio/engine.ts
 src/midi/exporter.ts, importer.ts
 src/logic/humanizer.ts, project.ts (migrate, derived values), history.ts (undo/redo)
 src/**/*.test.ts       # Vitest, colocated with logic
-src/components/TransportBar, RowFillMenu, BarTimeline, StepGrid, VelocityLane, PresetSidebar, HumanizeModal
+src/components/TransportBar, RowFillMenu, BarTimeline, StepGrid, VelocityLane, PresetPanel, HumanizeModal
 src/App.tsx
 ```
 
@@ -162,7 +163,7 @@ src/App.tsx
 | Traditional Blast | 16/32 | Kick + Ride/Hat on even steps (0,2,4…); Snare on odd (1,3,5…). Step 0 China 127. Snare alternates 118/102. |
 | Hammer Blast | 16/32 | Kick + Snare + Ride/China every step. Downbeats 127, others 105. |
 | Bomb Blast | 16/32 | Kick every step; Snare + Ride/China on even steps. |
-| Euro / Skank Blast | 16/32 | Kick even, Snare odd; Ride or Open Hat on even steps at half speed. |
+| Euro / Skank Blast | 16/32 | Kick even, Snare odd; Ride every 4th step (half the speed of the kick). |
 | Classic Skank Beat | 16 | Kick 0,4,8,12; Snare 2,6,10,14; Open Hat/Ride on even steps. |
 | 6/8 Atmospheric Tremolo | 6/8 @ 16 (12 steps) | Kick 0; Ride/Crash 0,6; Snare 6; ghost Snare 60 on 11. |
 | Mid-Tempo Stomp | 16 | Kick 0–15; Snare 4,12; China 0,4,8,12. |
@@ -198,6 +199,11 @@ src/App.tsx
 - 2026-12-12 — Drag painting and lane drags fill skipped steps (fast pointer moves skip cells).
 - 2026-12-12 — Mid-play tempo change re-anchors the loop at the scheduler cursor, not currentTime (currentTime caused a short gap).
 - 2026-12-12 — Space play/stop pulled into Phase 1 (user request). Ignored while typing in text/number fields, selects, checkboxes; keyup is swallowed so a focused button isn't also clicked.
+- 2026-12-12 — Phase 2 UI defaults: loop-bar mode on by default; play-song mode makes the grid follow the playing bar. Switching mode mid-play keeps the musical position when the bar exists in both loops.
+- 2026-12-12 — Paste inserts a new bar after the selected one with an independent copy. Duplicate = independent copy; linking is done via the per-bar pattern picker. Deleting or relinking drops patterns no bar uses.
+- 2026-12-12 — Applying a preset to a pattern still named "Pattern N" renames it to the preset; confirms before replacing existing hits (and says how many bars share the pattern).
+- 2026-12-12 — Presets panel is a horizontal strip (`PresetPanel.tsx`), not a sidebar: the grid needs the width.
+- 2026-12-12 — Row fill sets the row to exactly the fill (other steps cleared); existing hits on fill steps keep their velocity.
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.

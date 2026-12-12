@@ -1,0 +1,78 @@
+/* ---------- Song timeline ---------- */
+.section-title {
+  font-family: var(--type);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+}
+.timeline { display: flex; flex-direction: column; gap: 0.6rem; }
+.timeline-head { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+.mode-toggle { display: flex; gap: 0.6rem; }
+.mode-toggle .link-btn { color: var(--muted); font-size: 0.95rem; }
+.mode-toggle .link-btn.active { color: var(--link); }
+.song-stats { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: 0.85rem; }
+
+.slots { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 110px;
+  max-width: 170px;
+  padding: 0.3rem 0.55rem;
+  background: #151212;
+  border: 1px solid var(--rule);
+  text-align: left;
+  font-family: var(--type);
+}
+.slot:hover { border-color: var(--muted); }
+.slot.selected { border-color: var(--link); background: rgba(196, 67, 79, 0.12); }
+.slot.playing { box-shadow: inset 0 -3px 0 var(--fg-strong); }
+.slot-idx { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); }
+.slot-name { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.slot-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--muted); min-height: 1em; }
+.slot.add {
+  min-width: 44px;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  color: var(--link);
+}
+
+.slot-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-family: var(--type); }
+.slot-detail .spacer { flex: 1; }
+.slot-detail .link-btn { font-size: 0.95rem; }
+.slot-detail .link-btn:disabled { color: var(--muted); opacity: 0.4; cursor: default; }
+.field input.name-input { width: 13em; font-family: var(--type); }
+
+/* ---------- Presets ---------- */
+.presets { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; padding: 0.55rem 1rem; }
+.preset-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
+.link-btn.preset { font-size: 0.92rem; padding: 0; }
+
+/* ---------- Row fill menu ---------- */
+.row-menu {
+  position: fixed;
+  z-index: 10;
+  min-width: 200px;
+  background: #0a0808;
+  border: 1px solid var(--link);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+  padding: 0.3rem 0;
+  font-family: var(--type);
+}
+.row-menu-title { padding: 0.2rem 0.8rem 0.35rem; color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.row-menu button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 0.3rem 0.8rem;
+  color: var(--fg);
+}
+.row-menu button:hover, .row-menu button:focus { background: rgba(196, 67, 79, 0.2); color: var(--fg-strong); outline: none; }
+
+.note { color: var(--fg); }
+.slot-actions { display: flex; gap: 0.8rem; flex-wrap: nowrap; }

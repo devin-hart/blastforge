@@ -1,105 +1,80 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { AudioEngine } from './audio/engine';
+import { useCallback, useRef, useState } from 'preact/hooks';
+import { BarTimeline } from './components/BarTimeline';
+import { PresetPanel } from './components/PresetPanel';
+import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
+import { usePlayback } from './components/usePlayback';
+import { useShortcuts } from './components/useShortcuts';
 import { useProject } from './components/useStore';
 import { VelocityLane } from './components/VelocityLane';
+import { buildPreset, type Preset } from './data/presets';
+import {
+  addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
+  renamePattern, replacePatternContent, setSlotPattern, setSlotRepeats, setSlotTempo, type FillMode,
+} from './logic/arrangement';
 import { remapPattern, setCell, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
-import { createStore } from './logic/history';
-import { createProject, stepCountOf } from './logic/project';
-import { SUBDIVISION_LABELS, TICKS_PER_STEP } from './logic/timing';
+import { createStore, type Edit } from './logic/history';
+import { createProject, findPattern } from './logic/project';
+import { SUBDIVISION_LABELS } from './logic/timing';
 import { downloadMidi } from './midi/exporter';
-import type { Subdivision, TimeSignature } from './types/sequencer';
+import type { Pattern, Subdivision, TimeSignature } from './types/sequencer';
 
 const store = createStore(createProject());
-const engine = new AudioEngine();
-let audioUnlocked = false;
-
-/** Elements where Space must keep its normal meaning (typing, opening a select, toggling a checkbox). */
-function spaceBelongsTo(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  if (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) return true;
-  return target instanceof HTMLInputElement && target.type !== 'range';
-}
+let clipboard: Pattern | null = null;
 
 export function App() {
   const project = useProject(store);
-  // Phase 1: a single pattern in a single slot. Multi-pattern arrangement is Phase 2.
-  const pattern = project.patterns[0];
-  const [playing, setPlaying] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [playStep, setPlayStep] = useState<number | null>(null);
+  const [selectedRaw, setSelected] = useState(0);
+  const selected = Math.min(selectedRaw, project.arrangement.length - 1); // undo can remove slots
+  const pattern = findPattern(project, project.arrangement[selected].patternId);
+  const [loopBar, setLoopBar] = useState(true);
   const [focusTrack, setFocusTrack] = useState('snare');
   const [excludeMuted, setExcludeMuted] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
 
-  engine.onError = (err) => {
-    setPlaying(false);
-    setError(err.message);
-  };
-
-  useEffect(() => {
-    if (!playing) {
-      setPlayStep(null);
-      return;
-    }
-    let raf = 0;
-    const frame = () => {
-      const t = engine.positionTicks();
-      const p = store.get().patterns[0];
-      const tps = TICKS_PER_STEP[p.subdivision];
-      const bar = stepCountOf(p) * tps;
-      setPlayStep(t === null ? null : Math.floor((((t % bar) + bar) % bar) / tps));
-      raf = requestAnimationFrame(frame);
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [playing]);
+  const loopRef = useRef({ loopBar, selected });
+  loopRef.current = { loopBar, selected };
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : String(err));
-
-  const unlockAudio = () => {
-    if (audioUnlocked) return;
-    audioUnlocked = true;
-    setLoading(true);
-    engine.unlock().then(() => setLoading(false), (err) => { setLoading(false); fail(err); });
+  const flash = (msg: string) => {
+    setNote(msg);
+    setTimeout(() => setNote((n) => (n === msg ? null : n)), 2000);
   };
-
-  const togglePlay = () => {
-    if (engine.isPlaying) {
-      engine.stop();
-      setPlaying(false);
-      return;
+  /** Dispatch an edit, surfacing thrown errors instead of crashing the UI. */
+  const run = (edit: Edit, group?: string) => {
+    try {
+      store.dispatch(edit, group);
+    } catch (err) {
+      fail(err);
     }
-    setError(null);
-    setLoading(true);
-    engine.play(store.get).then(
-      () => { setLoading(false); setPlaying(true); },
-      (err) => { setLoading(false); fail(err); },
-    );
   };
 
-  const togglePlayRef = useRef(togglePlay);
-  togglePlayRef.current = togglePlay;
+  const { playing, loading, playhead, togglePlay, unlock } = usePlayback({
+    store,
+    loopSlot: () => (loopRef.current.loopBar ? loopRef.current.selected : null),
+    onSlotChange: setSelected,
+    onError: setError,
+  });
 
-  // Space: play/stop. Handled on keydown; keyup is also swallowed so a focused button isn't clicked too.
-  useEffect(() => {
-    const isSpace = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey;
-    const down = (e: KeyboardEvent) => {
-      if (!isSpace(e) || spaceBelongsTo(e.target)) return;
-      e.preventDefault();
-      if (!e.repeat) togglePlayRef.current();
-    };
-    const up = (e: KeyboardEvent) => {
-      if (isSpace(e) && !spaceBelongsTo(e.target)) e.preventDefault();
-    };
-    window.addEventListener('keydown', down);
-    window.addEventListener('keyup', up);
-    return () => {
-      window.removeEventListener('keydown', down);
-      window.removeEventListener('keyup', up);
-    };
-  }, []);
+  useShortcuts({
+    togglePlay,
+    undo: () => store.undo(),
+    redo: () => store.redo(),
+    copy: () => {
+      clipboard = findPattern(store.get(), store.get().arrangement[loopRef.current.selected].patternId);
+      flash(`copied “${clipboard.name}”`);
+    },
+    paste: () => {
+      if (!clipboard) return flash('nothing copied yet');
+      const clip = clipboard;
+      const at = loopRef.current.selected;
+      run((p) => insertPatternSlot(p, at, clonePattern(clip, `${clip.name} copy`)));
+      setSelected(at + 1);
+    },
+  });
 
   const regrid = (ts: TimeSignature, sub: Subdivision) => {
     try {
@@ -114,15 +89,26 @@ export function App() {
     }
   };
 
-  const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) => {
-    try {
-      store.dispatch((p) => setCell(p, pattern.id, trackId, step, velocity), group);
-    } catch (err) {
-      fail(err);
+  const applyPreset = (preset: Preset) => {
+    const shared = project.arrangement.filter((s) => s.patternId === pattern.id).length;
+    if (pattern.hits.length > 0) {
+      const where = shared > 1 ? ` (used by ${shared} bars)` : '';
+      if (!window.confirm(`Replace the ${pattern.hits.length} hit(s) in “${pattern.name}”${where} with ${preset.name}?`)) return;
     }
+    const content = buildPreset(preset, pattern.subdivision);
+    run((p) => {
+      const next = replacePatternContent(p, pattern.id, content);
+      // Untouched default names take the preset's name.
+      return /^Pattern \d+$/.test(pattern.name) ? renamePattern(next, pattern.id, preset.name) : next;
+    });
   };
 
+  const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) =>
+    run((p) => setCell(p, pattern.id, trackId, step, velocity), group);
+
+  const closeMenu = useCallback(() => setMenu(null), []);
   const focused = project.tracks.find((t) => t.id === focusTrack) ?? project.tracks[0];
+  const playStep = playhead && playhead.slotIndex === selected ? playhead.step : null;
 
   return (
     <div class="app">
@@ -139,7 +125,7 @@ export function App() {
         subdivision={pattern.subdivision}
         excludeMuted={excludeMuted}
         onTogglePlay={togglePlay}
-        onTempo={(bpm) => store.dispatch((p) => setTempo(p, bpm), 'tempo')}
+        onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
         onTempoEnd={() => store.endGroup()}
         onTimeSignature={(ts) => regrid(ts, subdivisionFor(ts, pattern.subdivision))}
         onSubdivision={(sub) => regrid(pattern.timeSignature, sub)}
@@ -160,6 +146,30 @@ export function App() {
         </div>
       )}
 
+      <BarTimeline
+        project={project}
+        selected={selected}
+        playingSlot={playhead?.slotIndex ?? null}
+        loopBar={loopBar}
+        onSelect={setSelected}
+        onLoopBar={setLoopBar}
+        onAdd={() => { run((p) => addSlot(p, selected)); setSelected(selected + 1); }}
+        onDuplicate={() => { run((p) => duplicateSlot(p, selected)); setSelected(selected + 1); }}
+        onDelete={() => { run((p) => deleteSlot(p, selected)); setSelected(Math.max(0, selected - 1)); }}
+        onMove={(d) => {
+          const to = selected + d;
+          if (to < 0 || to >= project.arrangement.length) return;
+          run((p) => moveSlot(p, selected, d));
+          setSelected(to);
+        }}
+        onRepeats={(n) => run((p) => setSlotRepeats(p, selected, n))}
+        onTempo={(bpm) => run((p) => setSlotTempo(p, selected, bpm))}
+        onPattern={(id) => run((p) => setSlotPattern(p, selected, id))}
+        onRename={(name) => run((p) => renamePattern(p, pattern.id, name))}
+      />
+
+      <PresetPanel onApply={applyPreset} />
+
       <section class="dh-card editor">
         <StepGrid
           pattern={pattern}
@@ -169,16 +179,29 @@ export function App() {
           onFocus={setFocusTrack}
           onSetCell={onSetCell}
           onGestureEnd={() => store.endGroup()}
-          onToggleMute={(id) => store.dispatch((p) => toggleMute(p, id))}
-          onToggleSolo={(id) => store.dispatch((p) => toggleSolo(p, id))}
-          onFirstInteraction={unlockAudio}
+          onToggleMute={(id) => run((p) => toggleMute(p, id))}
+          onToggleSolo={(id) => run((p) => toggleSolo(p, id))}
+          onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
+          onFirstInteraction={unlock}
         />
         <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={() => store.endGroup()} />
         <p class="hint">
           click: accent → normal → ghost → off · right-click / alt+click: clear · drag: paint row ·
-          click a track name to edit its velocities below · space: play/stop
+          click a track name for its velocity lane · right-click a track name: fill row ·
+          space: play/stop · ctrl+z / ctrl+shift+z: undo/redo · ctrl+c / ctrl+v: copy/paste bar
+          {note && <span class="note"> — {note}</span>}
         </p>
       </section>
+
+      {menu && (
+        <RowFillMenu
+          x={menu.x}
+          y={menu.y}
+          trackName={project.tracks.find((t) => t.id === menu.trackId)?.name ?? menu.trackId}
+          onPick={(mode: FillMode) => run((p) => fillRow(p, pattern.id, menu.trackId, mode))}
+          onClose={closeMenu}
+        />
+      )}
 
       <footer class="app-footer">
         <a href="https://dirthaven.net">[dirthaven.net]</a>

@@ -59,3 +59,27 @@ describe('secondsToTick', () => {
     }
   });
 });
+
+describe('single-slot render + locate', () => {
+  it('renders one slot from tick 0 with its effective tempo', async () => {
+    const { locateTick } = await import('./render');
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'kick', 0, 122);
+    p = {
+      ...p,
+      arrangement: [
+        { ...p.arrangement[0], repeats: 2, tempo: 180 },
+        { id: 's2', patternId: pid, repeats: 1, tempo: null },
+      ],
+    };
+    const r = renderProject(p, { slotIndex: 1 });
+    expect(r.tempos).toEqual([{ tick: 0, bpm: 180 }]);
+    expect(r.notes.map((n) => n.tick)).toEqual([0]);
+    expect(r.notes[0].slotIndex).toBe(1);
+    const full = renderProject(p);
+    expect(locateTick(full.slots, 2000)).toEqual({ slotIndex: 0, repeatIndex: 1, tickInBar: 80 });
+    expect(locateTick(full.slots, 3840)).toEqual({ slotIndex: 1, repeatIndex: 0, tickInBar: 0 });
+    expect(locateTick(full.slots, 99999)).toBeNull();
+  });
+});

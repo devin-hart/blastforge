@@ -31,6 +31,35 @@ export interface RenderOptions {
   audibleOnly?: boolean;
   /** Exclude muted tracks (export option). */
   excludeMuted?: boolean;
+  /** Render only this slot (loop-bar playback), starting at tick 0 with its effective tempo. */
+  slotIndex?: number;
+}
+
+/** Tempo in force at a slot: its own override, else the last override before it, else the project tempo. */
+export function effectiveTempo(project: Project, slotIndex: number): number {
+  for (let i = slotIndex; i >= 0; i--) {
+    const t = project.arrangement[i]?.tempo;
+    if (t !== null && t !== undefined) return t;
+  }
+  return project.tempo;
+}
+
+export interface SlotLocation {
+  slotIndex: number;
+  repeatIndex: number;
+  tickInBar: number;
+}
+
+/** Which slot/repeat a rendered tick falls in. */
+export function locateTick(slots: SlotSpan[], tick: number): SlotLocation | null {
+  for (const s of slots) {
+    const end = s.startTick + s.barTicks * s.repeats;
+    if (tick >= s.startTick && tick < end) {
+      const into = tick - s.startTick;
+      return { slotIndex: s.slotIndex, repeatIndex: Math.floor(into / s.barTicks), tickInBar: into % s.barTicks };
+    }
+  }
+  return null;
 }
 
 /** Converts ticks to seconds over a piecewise-constant tempo map (tempos sorted by tick, first at 0). */
@@ -49,16 +78,21 @@ export function tickToSeconds(tick: number, tempos: TempoChange[]): number {
 
 export function renderProject(project: Project, opts: RenderOptions = {}): RenderResult {
   const tracks = new Map(project.tracks.map((t) => [t.id, t]));
-  const tempos: TempoChange[] = [{ tick: 0, bpm: project.tempo }];
+  const only = opts.slotIndex;
+  if (only !== undefined && !project.arrangement[only]) {
+    throw new Error(`renderProject: slot ${only} does not exist`);
+  }
+  const tempos: TempoChange[] = [{ tick: 0, bpm: only === undefined ? project.tempo : effectiveTempo(project, only) }];
   const slots: SlotSpan[] = [];
   const raw: Omit<RenderedNote, 'time'>[] = [];
   let cursor = 0;
 
   project.arrangement.forEach((slot, slotIndex) => {
+    if (only !== undefined && slotIndex !== only) return;
     const pattern = findPattern(project, slot.patternId);
     const tps = TICKS_PER_STEP[pattern.subdivision];
     const bar = stepCountOf(pattern) * tps;
-    if (slot.tempo !== null) {
+    if (slot.tempo !== null && only === undefined) {
       if (cursor === 0) tempos[0] = { tick: 0, bpm: slot.tempo };
       else if (tempos[tempos.length - 1].bpm !== slot.tempo) tempos.push({ tick: cursor, bpm: slot.tempo });
     }

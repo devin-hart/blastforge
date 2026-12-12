@@ -74,3 +74,22 @@ describe('exportMidi', () => {
     expect(new Midi(exportMidi(muted, { excludeMuted: true })).tracks.flatMap((t) => t.notes)).toHaveLength(10);
   });
 });
+
+describe('exportMidi arrangement', () => {
+  it('writes repeats, slot tempo changes and meter changes', async () => {
+    const { addSlot, setSlotRepeats, setSlotTempo } = await import('../logic/arrangement');
+    let p = createProject();
+    p = setCell(p, p.patterns[0].id, 'kick', 0, 122);
+    p = setSlotRepeats(p, 0, 2);
+    p = addSlot(p, 0);
+    const second = p.arrangement[1].patternId;
+    p = remapPattern(p, second, [6, 8], '16').project;
+    p = setCell(p, second, 'snare', 0, 100);
+    p = setSlotTempo(p, 1, 120);
+    const midi = new Midi(exportMidi(p));
+    const notes = midi.tracks.flatMap((t) => t.notes).map((n) => [n.ticks, n.midi]);
+    expect(notes).toEqual([[0, 36], [1920, 36], [3840, 38]]);
+    expect(midi.header.tempos.map((t) => [t.ticks, Math.round(t.bpm)])).toEqual([[0, 210], [3840, 120]]);
+    expect(midi.header.timeSignatures.map((t) => [t.ticks, t.timeSignature])).toEqual([[0, [4, 4]], [3840, [6, 8]]]);
+  });
+});

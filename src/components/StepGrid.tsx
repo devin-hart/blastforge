@@ -14,6 +14,8 @@ interface Props {
   onGestureEnd: () => void;
   onToggleMute: (trackId: string) => void;
   onToggleSolo: (trackId: string) => void;
+  /** Right-click on a track name (row fill menu). */
+  onRowMenu: (trackId: string, x: number, y: number) => void;
   onFirstInteraction: () => void;
 }
 
@@ -128,7 +130,14 @@ function Row({ track, pattern, steps, spb, playStep, startGesture, props }: RowP
   const focused = props.focusTrack === track.id;
   return (
     <>
-      <div class={`track-label ${focused ? 'focused' : ''} ${track.mute ? 'muted' : ''}`} role="rowheader">
+      <div
+        class={`track-label ${focused ? 'focused' : ''} ${track.mute ? 'muted' : ''}`}
+        role="rowheader"
+        onContextMenu={(e) => {
+          e.preventDefault();
+          props.onRowMenu(track.id, e.clientX, e.clientY);
+        }}
+      >
         <button type="button" class="track-name" onClick={() => props.onFocus(track.id)}>
           {track.name}
         </button>

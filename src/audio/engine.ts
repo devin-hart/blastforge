@@ -6,7 +6,9 @@
  */
 import { HARD_LAYER_MIN_VELOCITY, LAYERED_SAMPLES } from '../data/drumMaps';
 import type { Project, RenderedNote } from '../types/sequencer';
-import { renderProject, secondsToTick } from '../logic/render';
+import {
+  locateTick, renderProject, secondsToTick, tickToSeconds, type RenderOptions, type SlotSpan,
+} from '../logic/render';
 
 const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_S = 0.1;
@@ -50,6 +52,9 @@ export class AudioEngine {
   private loadPromise: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private getProject: (() => Project) | null = null;
+  private getOptions: () => RenderOptions = () => ({});
+  private slots: SlotSpan[] = [];
+  private modeKey = '';
   private loopStart = 0;
   private loopDur = 0;
   private cursor = 0;
@@ -90,11 +95,14 @@ export class AudioEngine {
     return this.timer !== null;
   }
 
-  async play(getProject: () => Project): Promise<void> {
+  /** `getOptions` is read every scheduler tick, so switching loop-bar/song mode applies live. */
+  async play(getProject: () => Project, getOptions: () => RenderOptions = () => ({})): Promise<void> {
     await this.unlock();
     const ctx = this.ctx!;
     this.stop();
     this.getProject = getProject;
+    this.getOptions = getOptions;
+    this.modeKey = '';
     this.loopStart = ctx.currentTime + START_DELAY_S;
     this.cursor = this.loopStart;
     this.loopDur = 0;
@@ -111,13 +119,13 @@ export class AudioEngine {
     this.openHats = [];
   }
 
-  /** Current playback position in ticks within the loop (output-latency compensated), or null. */
-  positionTicks(): number | null {
+  /** Current position (output-latency compensated): tick within the loop + the loop's slot layout. */
+  position(): { tick: number; slots: SlotSpan[] } | null {
     if (!this.ctx || this.timer === null || this.loopDur <= 0) return null;
     const heard = this.ctx.currentTime - (this.ctx.outputLatency || 0);
     const into = heard - this.loopStart;
     if (into < 0) return null;
-    return secondsToTick(into % this.loopDur, this.tempos);
+    return { tick: secondsToTick(into % this.loopDur, this.tempos), slots: this.slots };
   }
 
   private safeTick(): void {
@@ -134,11 +142,17 @@ export class AudioEngine {
     const getProject = this.getProject;
     if (!ctx || !getProject) return;
     const project = getProject();
-    const rendered = renderProject(project, { audibleOnly: true });
+    const options = this.getOptions();
+    const rendered = renderProject(project, { ...options, audibleOnly: true });
     const dur = rendered.totalSeconds;
     if (dur <= 0) return;
-    // Tempo/length changed mid-play: keep the same relative loop position.
-    if (this.loopDur > 0 && dur !== this.loopDur) {
+    const modeKey = String(options.slotIndex ?? 'song');
+    if (this.loopDur > 0 && modeKey !== this.modeKey) {
+      // Loop bar ↔ song (or a different bar): continue from the same musical position if it exists
+      // in the new loop, else from the new loop's start.
+      this.loopStart = this.cursor - tickToSeconds(this.carryTick(rendered.slots), rendered.tempos);
+    } else if (this.loopDur > 0 && dur !== this.loopDur) {
+      // Tempo/length changed mid-play: keep the same relative loop position.
       // Anchor at the schedule cursor (not currentTime): notes up to the cursor are already queued
       // at the old tempo, so the new tempo must continue from exactly there.
       const frac = ((this.cursor - this.loopStart) / this.loopDur) % 1;
@@ -146,6 +160,8 @@ export class AudioEngine {
     }
     this.loopDur = dur;
     this.tempos = rendered.tempos;
+    this.slots = rendered.slots;
+    this.modeKey = modeKey;
 
     const sampleKeys = new Map(project.tracks.map((t) => [t.id, t.sampleKey]));
     const horizon = ctx.currentTime + SCHEDULE_AHEAD_S;
@@ -159,6 +175,15 @@ export class AudioEngine {
       }
     }
     this.cursor = horizon;
+  }
+
+  /** Tick in the new loop that matches the cursor's position in the old loop. */
+  private carryTick(newSlots: SlotSpan[]): number {
+    const oldTick = secondsToTick(((this.cursor - this.loopStart) % this.loopDur + this.loopDur) % this.loopDur, this.tempos);
+    const at = locateTick(this.slots, oldTick);
+    const target = at && newSlots.find((s) => s.slotIndex === at.slotIndex);
+    if (!at || !target) return 0;
+    return target.startTick + Math.min(at.repeatIndex, target.repeats - 1) * target.barTicks + at.tickInBar;
   }
 
   private trigger(note: RenderedNote, sampleKey: string, when: number): void {
