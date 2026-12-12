@@ -101,9 +101,13 @@ Tracks can be hidden per project. Only a GM map ships initially, labelled "Gener
 - **Subdivision change** per pattern: hits whose tick position lands exactly on the new grid are remapped; others prompt "N hits will be dropped / moved to nearest step (kept as microTiming)" before applying.
 
 ## 5. Humanizer (non-destructive, derived)
-Offsets are **not stored per hit**. They are computed at playback/export from humanize params + a hash of `(seed, slotId, repeatIndex, hitId)`, so repeated slots get different feel and edits never reshuffle other hits.
+Offsets are **not stored per hit**. They are computed at playback/export from humanize params + a hash of `(seed, slotId, repeatIndex, hitId)`, so repeated slots get different feel and edits never reshuffle other hits. The seed only picks *which* values; params bound *how far*.
 
-- **Params** (`HumanizeParams`): `seed`, `velocityVariance` (0–25), `protectAccents` (bool; base velocity ≥ 115 limited to ±3), `timingDrift` (0–15 ticks), `bias` (−10…+10 ticks), `flamGuard` (bool).
+- **Params** (`HumanizeParams`): `seed`, `velocityVariance` (0–25), `protectAccents` (bool; base velocity ≥ 115 limited to ±3), `timingDrift` (0–15 ticks), `bias` (−10…+10 ticks), `flamGuard` (bool), `lockRepeats` (bool).
+- **Defaults** when the modal opens with no params: velocity ±6, drift ±3 ticks, bias 0, protectAccents on, flamGuard on, lockRepeats off.
+- **Distribution:** Gaussian, σ = limit / 2, clipped to ±limit. Most hits land near zero; extremes are rare.
+- **Step-relative timing cap:** effective drift limit = `min(timingDrift, floor(ticksPerStep / 8))` → max 15 @ 16ths, 7 @ 32nds, 10 @ 16T, 5 @ 32T. Bias is not capped.
+- **`lockRepeats`:** when on, `repeatIndex` is dropped from the hash, so every repeat of a slot gets identical offsets.
 - **Scopes map to where params are stored:** Entire Song → `project.humanize`; Current Pattern → `pattern.humanize`; Selection → `hit.humanize` on each selected hit. Most specific wins.
 - **Flam Guard:** hits sharing (slot, repeat, stepIndex) get one shared drift value plus ≤ ±2 ticks spread. Hits with a non-zero `microTimingOffset` are excluded (deliberate flams survive).
 - **Actions:** Apply (write params at scope), Re-Roll (new `seed` at scope), Reset (null params at scope).
@@ -176,6 +180,7 @@ src/App.tsx
 - 2026-12-12 — Pattern library + arrangement slots with repeats and optional per-slot tempo (replaces flat `bars`).
 - 2026-12-12 — Multiple hits per cell allowed (lossless import, flams).
 - 2026-12-12 — Humanize offsets derived from params + hash, not stored per hit (repeats must not sound identical). Selection scope stored as per-hit params. Replaces stored `humanizeVelocityOffset` / `humanizeTickOffset`.
+- 2026-12-12 — Humanizer kept subtle: Gaussian (σ = limit/2, clipped), conservative defaults (±6 vel, ±3 ticks), drift capped at ⅛ step, optional `lockRepeats`. Reason: uniform jitter at spec maxima sounds sloppy at 32nd blasts.
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.
