@@ -1,0 +1,184 @@
+# BlastForge — SPEC
+
+Browser-based black metal drum step sequencer. Programs, humanizes and round-trips `.mid` drum tracks. Hosted at `drums.dirthaven.net`. Free, non-commercial public resource.
+
+## Goal
+Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
+
+## Current Status
+- Repo initialized. Spec revised (v1.1). **No code yet.**
+
+## Next Step
+- Phase 1 scaffold: Vite + Preact + TS, `scripts/fetch-samples.sh` (Muldjord → trimmed mono files), `types/sequencer.ts`, `data/drumMaps.ts`. Awaiting user "go".
+
+---
+
+## 1. Stack
+| Area | Choice |
+| :--- | :--- |
+| Build | Vite + TypeScript |
+| UI | Preact (modules < ~300 lines) |
+| Styling | Plain CSS Grid; dirthaven.net demo-tape look (black strip, muted red `#5e1a22`, bone text `#d9d2c5`, link red `#c4434f`, Special Elite headers) |
+| Audio | Native Web Audio API (`AudioBufferSourceNode` + lookahead scheduler). No Tone.js. |
+| MIDI | `@tonejs/midi` (read + write) |
+| Persistence | `localStorage` + JSON project export/import |
+| Hosting | Separate Vercel project, custom domain `drums.dirthaven.net` (user attaches domain/DNS) |
+
+## 2. Timing
+- `480 PPQ` internally.
+- Ticks per step: `8`=240 · `16`=120 · `32`=60 · `16T`=80 · `32T`=40.
+- `barTicks = numerator × (4 / denominator) × 480`.
+- **`stepsCount` is derived**, never stored: `barTicks / ticksPerStep`. A subdivision is only offered for a time signature if this divides evenly (e.g. 4/4 @ 16T = 24 steps; 6/8 @ 16 = 12 steps; 5/16 @ 16T = invalid).
+
+## 3. Data Model (schema v1)
+```json
+{
+  "version": 1,
+  "title": "Untitled Black Metal Track",
+  "tempo": 210,
+  "ppq": 480,
+  "drumMapId": "gm",
+  "humanize": null,
+  "tracks": [
+    { "id": "china", "name": "China", "midiNote": 52, "mute": false, "solo": false, "hidden": false, "sampleKey": "china" }
+  ],
+  "patterns": [
+    {
+      "id": "pat-1",
+      "name": "Intro Blast",
+      "timeSignature": [4, 4],
+      "subdivision": "16",
+      "humanize": null,
+      "hits": [
+        {
+          "id": "h-1",
+          "trackId": "kick",
+          "stepIndex": 0,
+          "velocity": 120,
+          "microTimingOffset": 0,
+          "humanize": null
+        }
+      ]
+    }
+  ],
+  "arrangement": [
+    { "id": "slot-1", "patternId": "pat-1", "repeats": 4, "tempo": null }
+  ]
+}
+```
+- **Patterns vs. arrangement:** patterns are a library; the song is an ordered list of slots `{patternId, repeats, tempo?}`. Editing a pattern updates every slot using it. "Duplicate" creates a new independent pattern.
+- **Tempo:** `project.tempo` is the default; a slot's `tempo` (if set) applies from that slot until the next slot that sets one. Exported as tempo meta-events.
+- **Multiple hits per cell:** `hits` is a flat list; several hits may share `trackId` + `stepIndex` (flams, imported doubles), each with its own `microTimingOffset`. Grid shows a stacked marker.
+- **Hit ids** are stable; humanize randomness is keyed on them (§5).
+- **Versioning:** `version` is an integer. Loading runs `migrate(project)` stepping through `v(n) → v(n+1)` functions; unknown future versions are rejected with an error, not silently loaded.
+
+### 3.1 Default track list (top → bottom, GM notes)
+| id | Name | Note | Sample |
+| :--- | :--- | :--- | :--- |
+| `china` | China | 52 | china |
+| `crash` | Crash | 49 | crash |
+| `crash2` | Crash 2 | 57 | crash2 |
+| `splash` | Splash | 55 | splash *(sample TBD)* |
+| `ride` | Ride | 51 | ride |
+| `ride_bell` | Ride Bell | 53 | ride_bell |
+| `hat_open` | Hi-Hat Open | 46 | hat_open |
+| `hat_closed` | Hi-Hat Closed | 42 | hat_closed |
+| `hat_pedal` | Hi-Hat Pedal | 44 | hat_pedal |
+| `tom_high` | High Tom | 48 | tom_high |
+| `tom_mid` | Mid Tom | 45 | tom_mid |
+| `tom_floor` | Floor Tom | 41 | tom_floor |
+| `snare` | Snare | 38 | snare_hard / snare_soft |
+| `kick` | Kick | 36 | kick_hard / kick_soft |
+
+Tracks can be hidden per project. Only a GM map ships initially, labelled "General MIDI".
+
+## 4. Grid Interaction
+- **Left-click** cycles Off → Accent `122` → Normal `95` → Ghost `65` → Off. On a stacked cell it acts on the primary hit (offset closest to 0).
+- **Right-click / Alt+click** clears the cell (all stacked hits).
+- **Click+drag** paints the state of the first cell across steps.
+- **Shift+drag** box-selects cells (used by humanizer Selection scope and copy/paste).
+- **Velocity lane** under the grid for the focused track: drag bars to set any velocity 1–127. Cells shade by velocity, so non-tier values (e.g. imported 87) display correctly; left-click cycling snaps to the 3 tiers.
+- **Subdivision change** per pattern: hits whose tick position lands exactly on the new grid are remapped; others prompt "N hits will be dropped / moved to nearest step (kept as microTiming)" before applying.
+
+## 5. Humanizer (non-destructive, derived)
+Offsets are **not stored per hit**. They are computed at playback/export from humanize params + a hash of `(seed, slotId, repeatIndex, hitId)`, so repeated slots get different feel and edits never reshuffle other hits.
+
+- **Params** (`HumanizeParams`): `seed`, `velocityVariance` (0–25), `protectAccents` (bool; base velocity ≥ 115 limited to ±3), `timingDrift` (0–15 ticks), `bias` (−10…+10 ticks), `flamGuard` (bool).
+- **Scopes map to where params are stored:** Entire Song → `project.humanize`; Current Pattern → `pattern.humanize`; Selection → `hit.humanize` on each selected hit. Most specific wins.
+- **Flam Guard:** hits sharing (slot, repeat, stepIndex) get one shared drift value plus ≤ ±2 ticks spread. Hits with a non-zero `microTimingOffset` are excluded (deliberate flams survive).
+- **Actions:** Apply (write params at scope), Re-Roll (new `seed` at scope), Reset (null params at scope).
+- Final values:
+  - `finalTick = slotStartTick + repeatIndex × barTicks + stepIndex × ticksPerStep + microTimingOffset + humanizeTick`
+  - `finalVelocity = clamp(velocity + humanizeVelocity, 1, 127)`
+
+## 6. Audio Preview
+- Samples: DrumGizmo **Muldjord Kit** (CC-BY-4.0), close-mic channel, trimmed ≤ 1.5 s, mono, total < 500 KB. Generated by `scripts/fetch-samples.sh`; source FLACs never committed. Attribution in footer + `CREDITS.md`.
+- Format: `.ogg`; verify Safari decoding — if it fails, switch to `.mp3` (log under Decisions).
+- Kick/snare velocity layers: `_hard` ≥ 100, `_soft` < 100. Playback gain also scales with velocity.
+- **Choke group:** hat_closed and hat_pedal cut a ringing hat_open.
+- Lookahead scheduler: 25 ms timer, 100 ms schedule-ahead, driven by `AudioContext.currentTime`. Playhead UI reads the audio clock via `requestAnimationFrame` (no timer drift).
+- `AudioContext` created/resumed on first user gesture (Play or grid click).
+- Mute/solo affect preview only.
+
+## 7. MIDI Export
+- SMF **Type 1**, one drum track, **channel 10** (index 9), 480 PPQ.
+- Every note **60 ticks** long.
+- Tempo + time signature meta-events at each change point.
+- **Muted tracks are exported** by default; checkbox "Exclude muted tracks".
+- Negative ticks clamped to 0 (only possible at song start).
+
+## 8. MIDI Import
+- File picker or drag-and-drop. Accept all notes from all tracks/channels.
+- Scale ticks to 480 PPQ. Honour mid-file tempo and time-signature changes: bars split at time-signature changes; tempo changes become slot tempos.
+- Each bar becomes its own pattern (`repeats: 1`); subdivision chosen per bar as the finest valid one that minimises total residual.
+- Each note → nearest `stepIndex`; residual → `microTimingOffset`. A note rounding past the bar end goes to step 0 of the next bar.
+- Velocity `Math.round(note.velocity × 127)`.
+- Unmapped note numbers append temporary rows.
+
+## 9. Directory Layout (planned)
+```text
+public/samples/        # generated, committed (< 500 KB)
+scripts/fetch-samples.sh
+src/types/sequencer.ts
+src/data/drumMaps.ts, presets.ts
+src/audio/engine.ts
+src/midi/exporter.ts, importer.ts
+src/logic/humanizer.ts, project.ts (migrate, derived values)
+src/components/TransportBar, BarTimeline, StepGrid, VelocityLane, PresetSidebar, HumanizeModal
+src/App.tsx
+```
+
+## 10. Presets (indices are 0-based)
+| Preset | Subdiv | Pattern |
+| :--- | :--- | :--- |
+| Traditional Blast | 16/32 | Kick + Ride/Hat on even steps (0,2,4…); Snare on odd (1,3,5…). Step 0 China 127. Snare alternates 118/102. |
+| Hammer Blast | 16/32 | Kick + Snare + Ride/China every step. Downbeats 127, others 105. |
+| Bomb Blast | 16/32 | Kick every step; Snare + Ride/China on even steps. |
+| Euro / Skank Blast | 16/32 | Kick even, Snare odd; Ride or Open Hat on even steps at half speed. |
+| Classic Skank Beat | 16 | Kick 0,4,8,12; Snare 2,6,10,14; Open Hat/Ride on even steps. |
+| 6/8 Atmospheric Tremolo | 6/8 @ 16 (12 steps) | Kick 0; Ride/Crash 0,6; Snare 6; ghost Snare 60 on 11. |
+| Mid-Tempo Stomp | 16 | Kick 0–15; Snare 4,12; China 0,4,8,12. |
+| Descending Tom Roll | 16 | High Tom 0–3, Mid 4–7, Floor 8–11; Snare 12–15 with flam grace note (−20 tick microTiming, vel 60) on 12; Crash on 15. |
+
+## Roadmap
+1. **Core:** types, GM map, sample pipeline, audio engine, StepGrid + VelocityLane, TransportBar (play/stop, BPM, subdivision, velocity cycling).
+2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, shortcuts (Space, Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V).
+3. **Humanizer:** derived offsets, 3 scopes, flam guard, modal with live preview.
+4. **MIDI & persistence:** exporter, importer, localStorage autosave, user presets, JSON backup.
+
+**Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes), share links, metronome/count-in.
+
+## Decisions Log
+- 2026-12-12 — Separate repo + Vercel project on `drums.dirthaven.net` rather than inside the Astro site.
+- 2026-12-12 — Vite + Preact + TS, native Web Audio, plain CSS. No Tone.js, no Tailwind.
+- 2026-12-12 — Muldjord Kit (CC-BY-4.0) chosen: only free-redistributable kit found with a China. 99Sounds rejected (redistribution terms).
+- 2026-12-12 — `stepsCount` derived from time signature × subdivision. 6/8 preset is 6/8 @ 16ths (original spec's "16T, 12 steps" was inconsistent).
+- 2026-12-12 — Pattern library + arrangement slots with repeats and optional per-slot tempo (replaces flat `bars`).
+- 2026-12-12 — Multiple hits per cell allowed (lossless import, flams).
+- 2026-12-12 — Humanize offsets derived from params + hash, not stored per hit (repeats must not sound identical). Selection scope stored as per-hit params. Replaces stored `humanizeVelocityOffset` / `humanizeTickOffset`.
+- 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
+- 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
+- 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.
+
+## Dead Ends
+- (none yet)
