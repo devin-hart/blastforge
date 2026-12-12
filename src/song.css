@@ -76,5 +76,4 @@
 }
 .row-menu button:hover, .row-menu button:focus { background: rgba(196, 67, 79, 0.2); color: var(--fg-strong); outline: none; }
 
-.note { color: var(--fg); }
 .slot-actions { display: flex; gap: 0.2rem 0.8rem; flex-wrap: wrap; }

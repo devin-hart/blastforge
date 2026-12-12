@@ -138,3 +138,27 @@
 .guide .keys dt { font-family: var(--mono); color: var(--fg-strong); }
 .guide .keys dd { margin: 0; }
 .guide-small { color: var(--muted); font-size: 0.85rem; }
+
+/* ---------- Toast (flash confirmations) ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  transform: translateX(-50%);
+  z-index: 70;
+  max-width: min(36rem, calc(100vw - 2rem));
+  padding: 0.6rem 1.1rem;
+  background: var(--strip);
+  color: var(--fg-strong);
+  border: 1px solid var(--link);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 24px rgba(0, 0, 0, 0.6);
+  font-family: var(--type);
+  font-size: 0.95rem;
+  pointer-events: none;
+  animation: toast-in 0.15s ease-out;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translate(-50%, 0.5rem); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } }

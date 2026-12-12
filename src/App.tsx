@@ -28,6 +28,8 @@ const session = loadSession();
 const store = createStore(session.kind === 'ok' ? session.project : createProject());
 let clipboard: Pattern | null = null;
 const AUTOSAVE_MS = 400;
+const NOTE_MS = 2600;
+let noteCounter = 0;
 
 export function App() {
   const project = useProject(store);
@@ -38,7 +40,7 @@ export function App() {
   const [focusTrack, setFocusTrack] = useState('snare');
   const [excludeMuted, setExcludeMuted] = useState(false);
   const [error, setError] = useState<string | null>(session.kind === 'error' ? session.message : null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ id: number; text: string } | null>(null);
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [humanizeOpen, setHumanizeOpen] = useState(false);
@@ -47,9 +49,11 @@ export function App() {
   loopRef.current = { loopBar, selected };
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : String(err));
-  const flash = (msg: string) => {
-    setNote(msg);
-    setTimeout(() => setNote((n) => (n === msg ? null : n)), 2000);
+  /** Short confirmation toast at the bottom of the screen (visible wherever you've scrolled). */
+  const flash = (text: string) => {
+    const id = ++noteCounter;
+    setNote({ id, text });
+    setTimeout(() => setNote((n) => (n?.id === id ? null : n)), NOTE_MS);
   };
   /** Dispatch an edit, surfacing thrown errors instead of crashing the UI. */
   const run = (edit: Edit, group?: string) => {
@@ -91,7 +95,7 @@ export function App() {
     redo: () => store.redo(),
     copy: () => {
       clipboard = findPattern(store.get(), store.get().arrangement[loopRef.current.selected].patternId);
-      flash(`copied “${clipboard.name}”`);
+      flash(`copied bar “${clipboard.name}”. Ctrl+V pastes it as a new bar`);
     },
     paste: () => {
       if (!clipboard) return flash('nothing copied yet');
@@ -242,11 +246,16 @@ export function App() {
         <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
         <p class="hint">
           New here? See <a href="#how-it-works">[how it works]</a> below.
-          {note && <span class="note"> — {note}</span>}
         </p>
       </section>
 
       <Guide />
+
+      {note && (
+        <div class="toast" role="status" aria-live="polite" key={note.id}>
+          {note.text}
+        </div>
+      )}
 
       {confirmDialog}
       {files.elements}
