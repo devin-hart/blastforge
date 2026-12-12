@@ -1,0 +1,107 @@
+/**
+ * Resolves a project into absolute notes (tick + seconds). Shared by audio playback and MIDI export.
+ * Humanize offsets will be applied here in Phase 3 (SPEC §5); none yet.
+ */
+import type { Project, RenderedNote } from '../types/sequencer';
+import { findPattern, isAudible, stepCountOf } from './project';
+import { secondsPerTick, TICKS_PER_STEP } from './timing';
+
+export interface TempoChange {
+  tick: number;
+  bpm: number;
+}
+
+export interface SlotSpan {
+  slotIndex: number;
+  startTick: number;
+  barTicks: number;
+  repeats: number;
+}
+
+export interface RenderResult {
+  notes: RenderedNote[];
+  tempos: TempoChange[];
+  slots: SlotSpan[];
+  totalTicks: number;
+  totalSeconds: number;
+}
+
+export interface RenderOptions {
+  /** Only include tracks that are audible under mute/solo (playback). Default false (export). */
+  audibleOnly?: boolean;
+  /** Exclude muted tracks (export option). */
+  excludeMuted?: boolean;
+}
+
+/** Converts ticks to seconds over a piecewise-constant tempo map (tempos sorted by tick, first at 0). */
+export function tickToSeconds(tick: number, tempos: TempoChange[]): number {
+  let seconds = 0;
+  for (let i = 0; i < tempos.length; i++) {
+    const start = tempos[i].tick;
+    if (tick <= start) break;
+    const end = i + 1 < tempos.length ? Math.min(tick, tempos[i + 1].tick) : tick;
+    seconds += (end - start) * secondsPerTick(tempos[i].bpm);
+  }
+  // Negative ticks (pre-roll from micro offsets) use the first tempo.
+  if (tick < 0) seconds = tick * secondsPerTick(tempos[0].bpm);
+  return seconds;
+}
+
+export function renderProject(project: Project, opts: RenderOptions = {}): RenderResult {
+  const tracks = new Map(project.tracks.map((t) => [t.id, t]));
+  const tempos: TempoChange[] = [{ tick: 0, bpm: project.tempo }];
+  const slots: SlotSpan[] = [];
+  const raw: Omit<RenderedNote, 'time'>[] = [];
+  let cursor = 0;
+
+  project.arrangement.forEach((slot, slotIndex) => {
+    const pattern = findPattern(project, slot.patternId);
+    const tps = TICKS_PER_STEP[pattern.subdivision];
+    const bar = stepCountOf(pattern) * tps;
+    if (slot.tempo !== null) {
+      if (cursor === 0) tempos[0] = { tick: 0, bpm: slot.tempo };
+      else if (tempos[tempos.length - 1].bpm !== slot.tempo) tempos.push({ tick: cursor, bpm: slot.tempo });
+    }
+    slots.push({ slotIndex, startTick: cursor, barTicks: bar, repeats: slot.repeats });
+    for (let r = 0; r < slot.repeats; r++) {
+      const barStart = cursor + r * bar;
+      for (const hit of pattern.hits) {
+        const track = tracks.get(hit.trackId);
+        if (!track) throw new Error(`renderProject: hit ${hit.id} references unknown track ${hit.trackId}`);
+        if (opts.audibleOnly && !isAudible(track, project.tracks)) continue;
+        if (opts.excludeMuted && track.mute) continue;
+        raw.push({
+          tick: barStart + hit.stepIndex * tps + hit.microTimingOffset,
+          trackId: hit.trackId,
+          midiNote: track.midiNote,
+          velocity: hit.velocity,
+          slotIndex,
+          repeatIndex: r,
+          stepIndex: hit.stepIndex,
+        });
+      }
+    }
+    cursor += bar * slot.repeats;
+  });
+
+  raw.sort((a, b) => a.tick - b.tick);
+  const notes = raw.map((n) => ({ ...n, time: tickToSeconds(n.tick, tempos) }));
+  return { notes, tempos, slots, totalTicks: cursor, totalSeconds: tickToSeconds(cursor, tempos) };
+}
+
+/** Inverse of tickToSeconds. */
+export function secondsToTick(seconds: number, tempos: TempoChange[]): number {
+  let elapsed = 0;
+  for (let i = 0; i < tempos.length; i++) {
+    const spt = secondsPerTick(tempos[i].bpm);
+    const next = tempos[i + 1];
+    if (next) {
+      const span = (next.tick - tempos[i].tick) * spt;
+      if (seconds < elapsed + span) return tempos[i].tick + (seconds - elapsed) / spt;
+      elapsed += span;
+    } else {
+      return tempos[i].tick + (seconds - elapsed) / spt;
+    }
+  }
+  return 0;
+}
