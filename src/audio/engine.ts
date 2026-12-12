@@ -4,7 +4,7 @@
  * so playback timing never depends on JS timer accuracy. The project is re-rendered on every tick,
  * so edits made during playback are heard on the next pass.
  */
-import type { Project, RenderedNote } from '../types/sequencer';
+import type { Project } from '../types/sequencer';
 import { layerGain, pickLayer, RoundRobin, TRIM_DB, validateManifest, type SampleManifest } from './samples';
 import {
   locateTick, renderProject, secondsToTick, tickToSeconds, type RenderOptions, type SlotSpan,
@@ -55,6 +55,15 @@ export class AudioEngine {
     if (this.ctx.state === 'suspended') void this.ctx.resume();
     if (!this.loadPromise) this.loadPromise = this.loadSamples(this.ctx);
     return this.loadPromise;
+  }
+
+  /**
+   * Play one drum now (grid clicks). Works whether or not the sequencer is playing; ignores mute/solo.
+   * The first call also unlocks audio and waits for samples to load.
+   */
+  async audition(trackId: string, sampleKey: string, velocity: number): Promise<void> {
+    await this.unlock();
+    this.trigger(trackId, velocity, sampleKey, this.ctx!.currentTime);
   }
 
   private async loadSamples(ctx: AudioContext): Promise<void> {
@@ -156,7 +165,7 @@ export class AudioEngine {
       const offset = this.loopStart + k * dur;
       for (const note of rendered.notes) {
         const t = offset + note.time;
-        if (t >= this.cursor && t < horizon) this.trigger(note, sampleKeys.get(note.trackId) ?? '', t);
+        if (t >= this.cursor && t < horizon) this.trigger(note.trackId, note.velocity, sampleKeys.get(note.trackId) ?? '', t);
       }
     }
     this.cursor = horizon;
@@ -171,15 +180,15 @@ export class AudioEngine {
     return target.startTick + Math.min(at.repeatIndex, target.repeats - 1) * target.barTicks + at.tickInBar;
   }
 
-  private trigger(note: RenderedNote, sampleKey: string, when: number): void {
+  private trigger(trackId: string, velocity: number, sampleKey: string, when: number): void {
     const ctx = this.ctx!;
     if (sampleKey === '') return; // tracks without a preview sound (e.g. unmapped imported notes)
     const layers = this.manifest[sampleKey];
-    if (!layers) throw new Error(`AudioEngine: no samples for "${sampleKey}" (track ${note.trackId})`);
-    const { layer, top } = pickLayer(layers, note.velocity);
+    if (!layers) throw new Error(`AudioEngine: no samples for "${sampleKey}" (track ${trackId})`);
+    const { layer, top } = pickLayer(layers, velocity);
     const file = this.roundRobin.pick(sampleKey, layer);
     const buffer = this.buffers.get(file);
-    if (!buffer) throw new Error(`AudioEngine: sample file "${file}" not loaded (track ${note.trackId})`);
+    if (!buffer) throw new Error(`AudioEngine: sample file "${file}" not loaded (track ${trackId})`);
 
     if (CHOKERS.has(sampleKey)) {
       for (const v of this.openHats) {
@@ -191,7 +200,7 @@ export class AudioEngine {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const gain = ctx.createGain();
-    gain.gain.value = layerGain(note.velocity, top) * 10 ** ((TRIM_DB[sampleKey] ?? 0) / 20);
+    gain.gain.value = layerGain(velocity, top) * 10 ** ((TRIM_DB[sampleKey] ?? 0) / 20);
     src.connect(gain).connect(this.master!);
     src.start(when);
 

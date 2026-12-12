@@ -94,5 +94,11 @@ export function usePlayback({ store, loopSlot, onSlotChange, onError }: Options)
       );
   };
 
-  return { playing, loading, playhead, togglePlay, unlock };
+  /** Play one drum now so a grid click is audible. Errors are reported, not thrown. */
+  const audition = (trackId: string, sampleKey: string, velocity: number) => {
+    if (sampleKey === '') return;
+    engine.audition(trackId, sampleKey, velocity).catch((err) => cb.current.onError(String(err instanceof Error ? err.message : err)));
+  };
+
+  return { playing, loading, playhead, togglePlay, unlock, audition };
 }

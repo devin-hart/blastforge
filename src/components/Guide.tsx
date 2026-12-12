@@ -35,14 +35,14 @@ export function Guide() {
 
         <section>
           <h3>The grid</h3>
-          <p>Each row is a drum, each square is a step in time. Click a square to add a hit. Click again to make it softer: loud, normal, ghost, then off.</p>
+          <p>Each row is a drum, each square is a step in time. Click a square to add a hit; you'll hear that drum so you know you picked the right row. Click again to make it softer: loud, normal, ghost, then off. Each click plays at the new level.</p>
           <p>Right-click a square to clear it. Hold the mouse and drag along a row to paint many hits at once.</p>
           <p><strong>M</strong> mutes a drum and <strong>S</strong> plays it on its own. That only affects what you hear here, not the file (unless you tick “skip muted tracks”).</p>
         </section>
 
         <section>
           <h3>How hard each hit is</h3>
-          <p>Click a drum's name to show its row in the bar strip under the grid. Drag the bars up or down to make hits louder or softer.</p>
+          <p>Click a drum's name to show its row in the bar strip under the grid. Drag the bars up or down to make hits louder or softer; you'll hear the result when you let go.</p>
           <p>Right-click a drum's name to fill the row quickly: every step, every other step, quarter notes, or clear it.</p>
         </section>
 

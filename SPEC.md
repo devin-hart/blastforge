@@ -130,6 +130,7 @@ Offsets are **not stored per hit**. They are computed at playback/export from hu
 - **Velocity layers + round-robin:** `public/samples/manifest.json` (written by the script) lists, per sample key, layers ascending by `minVelocity`, each with 1+ takes. Kick/snare: 4 layers (1/51/77/102) × 2 takes; hats, ride, ride bell, toms: 3 layers; cymbals: 2. The engine picks the highest layer ≤ velocity and rotates takes per layer.
 - **Gain curve:** `(velocity / layerTop)²` (≈ 40·log10, the usual sampler curve), times a per-key trim (`TRIM_DB` in `src/audio/samples.ts`).
 - Tracks with an empty `sampleKey` (unmapped imported notes) are silent in preview and export normally.
+- **Click-to-hear:** clicking a grid square plays that drum at the hit's new velocity (each step of the loud → normal → ghost cycle; clearing is silent). A drag-paint plays only its first square; the velocity lane plays once on release at the last velocity set. Muted/soloed state is ignored (you clicked it); works while the song plays; rows with no sample stay silent. `AudioEngine.audition()`.
 - **Choke group:** hat_closed and hat_pedal cut a ringing hat_open.
 - Lookahead scheduler: 25 ms timer, 100 ms schedule-ahead, driven by `AudioContext.currentTime`. Playhead UI reads the audio clock via `requestAnimationFrame` (no timer drift).
 - `AudioContext` created/resumed on first user gesture (Play or grid click).

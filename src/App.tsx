@@ -78,7 +78,7 @@ export function App() {
 
   const files = useProjectFiles({ store, confirm, fail, flash, onReplaced: () => setSelected(0) });
 
-  const { playing, loading, playhead, togglePlay, unlock } = usePlayback({
+  const { playing, loading, playhead, togglePlay, unlock, audition } = usePlayback({
     store,
     loopSlot: () => (loopRef.current.loopBar ? loopRef.current.selected : null),
     onSlotChange: setSelected,
@@ -122,8 +122,27 @@ export function App() {
     }
   };
 
-  const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) =>
+  // Click-to-hear: the first cell of a grid click/drag plays at its new velocity; the velocity lane plays on release.
+  const heard = useRef<{ paintGroup: string | null; lane: { trackId: string; velocity: number } | null }>({ paintGroup: null, lane: null });
+  const hear = (trackId: string, velocity: number) => {
+    const track = store.get().tracks.find((t) => t.id === trackId);
+    if (track) audition(track.id, track.sampleKey, velocity);
+  };
+  const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) => {
     run((p) => setCell(p, pattern.id, trackId, step, velocity), group);
+    if (velocity === null) return;
+    if (group.startsWith('lane-')) heard.current.lane = { trackId, velocity };
+    else if (group !== heard.current.paintGroup) {
+      heard.current.paintGroup = group;
+      hear(trackId, velocity);
+    }
+  };
+  const onLaneGestureEnd = () => {
+    store.endGroup();
+    const last = heard.current.lane;
+    heard.current.lane = null;
+    if (last) hear(last.trackId, last.velocity);
+  };
 
   const closeMenu = useCallback(() => setMenu(null), []);
   const focused = project.tracks.find((t) => t.id === focusTrack) ?? project.tracks[0];
@@ -220,7 +239,7 @@ export function App() {
           onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
           onFirstInteraction={unlock}
         />
-        <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={() => store.endGroup()} />
+        <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
         <p class="hint">
           New here? See <a href="#how-it-works">[how it works]</a> below.
           {note && <span class="note"> — {note}</span>}
