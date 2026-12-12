@@ -9,7 +9,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 - Repo initialized. Spec revised (v1.1). **No code yet.**
 
 ## Next Step
-- Phase 1 scaffold: Vite + Preact + TS, `scripts/fetch-samples.sh` (Muldjord → trimmed mono files), `types/sequencer.ts`, `data/drumMaps.ts`. Awaiting user "go".
+- Phase 1 scaffold: Vite + Preact + TS + Vitest, `scripts/fetch-samples.sh` (Muldjord → trimmed mono files), `types/sequencer.ts`, `data/drumMaps.ts`, store/history. Awaiting user "go".
 
 ---
 
@@ -22,6 +22,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 | Audio | Native Web Audio API (`AudioBufferSourceNode` + lookahead scheduler). No Tone.js. |
 | MIDI | `@tonejs/midi` (read + write) |
 | Persistence | `localStorage` + JSON project export/import |
+| Tests | Vitest, pure logic only (timing, humanizer, MIDI round-trip). No UI tests. |
 | Hosting | Separate Vercel project, custom domain `drums.dirthaven.net` (user attaches domain/DNS) |
 
 ## 2. Timing
@@ -55,8 +56,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
           "trackId": "kick",
           "stepIndex": 0,
           "velocity": 120,
-          "microTimingOffset": 0,
-          "humanize": null
+          "microTimingOffset": 0
         }
       ]
     }
@@ -69,6 +69,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 - **Patterns vs. arrangement:** patterns are a library; the song is an ordered list of slots `{patternId, repeats, tempo?}`. Editing a pattern updates every slot using it. "Duplicate" creates a new independent pattern.
 - **Tempo:** `project.tempo` is the default; a slot's `tempo` (if set) applies from that slot until the next slot that sets one. Exported as tempo meta-events.
 - **Multiple hits per cell:** `hits` is a flat list; several hits may share `trackId` + `stepIndex` (flams, imported doubles), each with its own `microTimingOffset`. Grid shows a stacked marker.
+- **State & undo:** every edit is a pure function `(project) → new project` dispatched through one store; the store keeps past/future snapshots (cap 200) for undo/redo. Components never mutate the project.
 - **Hit ids** are stable; humanize randomness is keyed on them (§5).
 - **Versioning:** `version` is an integer. Loading runs `migrate(project)` stepping through `v(n) → v(n+1)` functions; unknown future versions are rejected with an error, not silently loaded.
 
@@ -96,7 +97,7 @@ Tracks can be hidden per project. Only a GM map ships initially, labelled "Gener
 - **Left-click** cycles Off → Accent `122` → Normal `95` → Ghost `65` → Off. On a stacked cell it acts on the primary hit (offset closest to 0).
 - **Right-click / Alt+click** clears the cell (all stacked hits).
 - **Click+drag** paints the state of the first cell across steps.
-- **Shift+drag** box-selects cells (used by humanizer Selection scope and copy/paste).
+- **Row fill menu** (right-click track name): every step · every 2nd (even) · every 2nd (odd) · quarter notes · clear row. Fills use the Normal tier (95) unless the row already has an accent pattern to keep.
 - **Velocity lane** under the grid for the focused track: drag bars to set any velocity 1–127. Cells shade by velocity, so non-tier values (e.g. imported 87) display correctly; left-click cycling snaps to the 3 tiers.
 - **Subdivision change** per pattern: hits whose tick position lands exactly on the new grid are remapped; others prompt "N hits will be dropped / moved to nearest step (kept as microTiming)" before applying.
 
@@ -108,7 +109,7 @@ Offsets are **not stored per hit**. They are computed at playback/export from hu
 - **Distribution:** Gaussian, σ = limit / 2, clipped to ±limit. Most hits land near zero; extremes are rare.
 - **Step-relative timing cap:** effective drift limit = `min(timingDrift, floor(ticksPerStep / 8))` → max 15 @ 16ths, 7 @ 32nds, 10 @ 16T, 5 @ 32T. Bias is not capped.
 - **`lockRepeats`:** when on, `repeatIndex` is dropped from the hash, so every repeat of a slot gets identical offsets.
-- **Scopes map to where params are stored:** Entire Song → `project.humanize`; Current Pattern → `pattern.humanize`; Selection → `hit.humanize` on each selected hit. Most specific wins.
+- **Scopes map to where params are stored:** Entire Song → `project.humanize`; Current Pattern → `pattern.humanize`. Pattern wins over song. (No Selection scope.)
 - **Flam Guard:** hits sharing (slot, repeat, stepIndex) get one shared drift value plus ≤ ±2 ticks spread. Hits with a non-zero `microTimingOffset` are excluded (deliberate flams survive).
 - **Actions:** Apply (write params at scope), Re-Roll (new `seed` at scope), Reset (null params at scope).
 - Final values:
@@ -147,8 +148,9 @@ src/types/sequencer.ts
 src/data/drumMaps.ts, presets.ts
 src/audio/engine.ts
 src/midi/exporter.ts, importer.ts
-src/logic/humanizer.ts, project.ts (migrate, derived values)
-src/components/TransportBar, BarTimeline, StepGrid, VelocityLane, PresetSidebar, HumanizeModal
+src/logic/humanizer.ts, project.ts (migrate, derived values), history.ts (undo/redo)
+src/**/*.test.ts       # Vitest, colocated with logic
+src/components/TransportBar, RowFillMenu, BarTimeline, StepGrid, VelocityLane, PresetSidebar, HumanizeModal
 src/App.tsx
 ```
 
@@ -165,12 +167,13 @@ src/App.tsx
 | Descending Tom Roll | 16 | High Tom 0–3, Mid 4–7, Floor 8–11; Snare 12–15 with flam grace note (−20 tick microTiming, vel 60) on 12; Crash on 15. |
 
 ## Roadmap
-1. **Core:** types, GM map, sample pipeline, audio engine, StepGrid + VelocityLane, TransportBar (play/stop, BPM, subdivision, velocity cycling).
-2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, shortcuts (Space, Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V).
-3. **Humanizer:** derived offsets, 3 scopes, flam guard, modal with live preview.
-4. **MIDI & persistence:** exporter, importer, localStorage autosave, user presets, JSON backup.
+1. **Core:** types, GM map, store with undo history, sample pipeline, audio engine, StepGrid + VelocityLane, TransportBar (play/stop, BPM, subdivision, velocity cycling), **basic `.mid` export** (§7), Vitest set up with timing + export tests.
+2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, row fill menu, shortcuts (Space, Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V). Export covers the full arrangement + tempo changes.
+3. **Humanizer:** derived offsets, song + pattern scopes, flam guard, modal with live preview. Tests for bounds, distribution, cap, lockRepeats.
+4. **Import & persistence:** importer, export→import round-trip test, localStorage autosave, user presets, JSON backup.
+5. **Share links:** project encoded in the URL fragment (compressed JSON), "Copy link" button, load on open. No backend.
 
-**Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes), share links, metronome/count-in.
+**Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes; may be unnecessary if Kvlt accepts GM), metronome/count-in.
 
 ## Decisions Log
 - 2026-12-12 — Separate repo + Vercel project on `drums.dirthaven.net` rather than inside the Astro site.
@@ -179,8 +182,14 @@ src/App.tsx
 - 2026-12-12 — `stepsCount` derived from time signature × subdivision. 6/8 preset is 6/8 @ 16ths (original spec's "16T, 12 steps" was inconsistent).
 - 2026-12-12 — Pattern library + arrangement slots with repeats and optional per-slot tempo (replaces flat `bars`).
 - 2026-12-12 — Multiple hits per cell allowed (lossless import, flams).
-- 2026-12-12 — Humanize offsets derived from params + hash, not stored per hit (repeats must not sound identical). Selection scope stored as per-hit params. Replaces stored `humanizeVelocityOffset` / `humanizeTickOffset`.
+- 2026-12-12 — Humanize offsets derived from params + hash, not stored per hit (repeats must not sound identical). Replaces stored `humanizeVelocityOffset` / `humanizeTickOffset`.
 - 2026-12-12 — Humanizer kept subtle: Gaussian (σ = limit/2, clipped), conservative defaults (±6 vel, ±3 ticks), drift capped at ⅛ step, optional `lockRepeats`. Reason: uniform jitter at spec maxima sounds sloppy at 32nd blasts.
+- 2026-12-12 — Basic MIDI export moved to Phase 1 (core deliverable; earlier phases were otherwise unusable). Import stays Phase 4.
+- 2026-12-12 — Vitest added for pure logic only. Round-trip and timing guarantees can't be verified by build or manual clicking.
+- 2026-12-12 — Row fill menu added (Phase 2) for fast blast programming.
+- 2026-12-12 — Single store with pure edit functions + snapshot history from Phase 1, so undo isn't retrofitted.
+- 2026-12-12 — Humanizer Selection scope and Shift+drag box-select dropped: complexity outweighs value. Song + pattern scopes only.
+- 2026-12-12 — Share links promoted from backlog to Phase 5 (URL fragment, no backend).
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.
