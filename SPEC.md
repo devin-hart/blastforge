@@ -199,6 +199,9 @@ src/App.tsx
 - `a`: `[patternIndex, repeats, tempo|0]`.
 - Ids are regenerated on load. Links > 2,000 characters copy with a warning. User presets are not included.
 
+**Backlog (confirmed, not started):**
+- **Paste from REAPER into BlastForge** (user request, 2026-12-12): the reverse of §7.1. A second Lua script copies the selected MIDI item to the clipboard in the same `BLASTFORGE-MIDI 1` text format (base64 of a .mid). In BlastForge, a `[paste from Reaper]` button or Ctrl+V reads it and runs it through the existing importer (`importMidi`), as a new song or appended bars (to decide). Notes: browsers only read the clipboard on a user gesture (a paste event or `navigator.clipboard.readText()` after a click, which may show a permission prompt); Ctrl+V currently pastes a copied bar, so a clip on the clipboard must take priority or get its own action; needs SWS (`CF_SetClipboard`) like the paste script.
+
 **Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes; may be unnecessary if Kvlt accepts GM), metronome/count-in.
 
 ## Decisions Log
