@@ -2,7 +2,7 @@
  * Pure project edits: (project, ...args) → new project. Never mutate inputs.
  * Dispatched through the store (history.ts) so undo works.
  */
-import type { Hit, Pattern, Project, Subdivision, TimeSignature, Track } from '../types/sequencer';
+import type { Hit, HumanizeParams, Pattern, Project, Subdivision, TimeSignature, Track } from '../types/sequencer';
 import {
   clampVelocity,
   findPattern,
@@ -115,4 +115,16 @@ export function toggleMute(project: Project, trackId: string): Project {
 
 export function toggleSolo(project: Project, trackId: string): Project {
   return updateTrack(project, trackId, (t) => ({ ...t, solo: !t.solo }));
+}
+
+export type HumanizeScope = { kind: 'song' } | { kind: 'pattern'; patternId: string };
+
+export function getHumanize(project: Project, scope: HumanizeScope): HumanizeParams | null {
+  return scope.kind === 'song' ? project.humanize : findPattern(project, scope.patternId).humanize;
+}
+
+/** Store humanize params at a scope (null clears it: Reset). */
+export function setHumanize(project: Project, scope: HumanizeScope, params: HumanizeParams | null): Project {
+  if (scope.kind === 'song') return project.humanize === params ? project : { ...project, humanize: params };
+  return updatePattern(project, scope.patternId, (p) => (p.humanize === params ? p : { ...p, humanize: params }));
 }

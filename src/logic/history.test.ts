@@ -37,3 +37,18 @@ describe('store history', () => {
     expect(s.canRedo()).toBe(false);
   });
 });
+
+describe('cancelGroup', () => {
+  it('discards an open preview group and nothing else', () => {
+    const s = createStore(createProject());
+    s.dispatch((p) => setTempo(p, 200));
+    s.dispatch((p) => setTempo(p, 150), 'preview');
+    s.dispatch((p) => setTempo(p, 140), 'preview');
+    s.cancelGroup('preview');
+    expect(s.get().tempo).toBe(200);
+    s.cancelGroup('preview'); // no-op once closed
+    expect(s.get().tempo).toBe(200);
+    s.undo();
+    expect(s.get().tempo).toBe(210);
+  });
+});

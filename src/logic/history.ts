@@ -14,6 +14,8 @@ export interface Store {
   dispatch(edit: Edit, group?: string): void;
   /** End the current group so the next grouped edit starts a new undo step. */
   endGroup(): void;
+  /** Discard the open group's changes (e.g. a cancelled live preview). No-op if `group` isn't open. */
+  cancelGroup(group: string): void;
   undo(): void;
   redo(): void;
   canUndo(): boolean;
@@ -45,6 +47,15 @@ export function createStore(initial: Project): Store {
     },
     endGroup() {
       activeGroup = null;
+    },
+    cancelGroup(group) {
+      if (activeGroup !== group) return;
+      const prev = past[past.length - 1];
+      activeGroup = null;
+      if (!prev) return;
+      past = past.slice(0, -1);
+      present = prev;
+      emit();
     },
     undo() {
       const prev = past[past.length - 1];

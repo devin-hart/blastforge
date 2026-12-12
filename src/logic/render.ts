@@ -1,9 +1,10 @@
 /**
  * Resolves a project into absolute notes (tick + seconds). Shared by audio playback and MIDI export.
- * Humanize offsets will be applied here in Phase 3 (SPEC §5); none yet.
+ * Humanize offsets (SPEC §5) are derived here, so playback and export both get them and hits are never modified.
  */
 import type { Project, RenderedNote } from '../types/sequencer';
-import { findPattern, isAudible, stepCountOf } from './project';
+import { humanizeHit, paramsFor } from './humanizer';
+import { clampVelocity, findPattern, isAudible, stepCountOf } from './project';
 import { secondsPerTick, TICKS_PER_STEP } from './timing';
 
 export interface TempoChange {
@@ -91,6 +92,7 @@ export function renderProject(project: Project, opts: RenderOptions = {}): Rende
     if (only !== undefined && slotIndex !== only) return;
     const pattern = findPattern(project, slot.patternId);
     const tps = TICKS_PER_STEP[pattern.subdivision];
+    const humanize = paramsFor(project, pattern);
     const bar = stepCountOf(pattern) * tps;
     if (slot.tempo !== null && only === undefined) {
       if (cursor === 0) tempos[0] = { tick: 0, bpm: slot.tempo };
@@ -104,11 +106,12 @@ export function renderProject(project: Project, opts: RenderOptions = {}): Rende
         if (!track) throw new Error(`renderProject: hit ${hit.id} references unknown track ${hit.trackId}`);
         if (opts.audibleOnly && !isAudible(track, project.tracks)) continue;
         if (opts.excludeMuted && track.mute) continue;
+        const h = humanize ? humanizeHit(humanize, pattern, hit, { slotId: slot.id, repeatIndex: r }) : { tick: 0, velocity: 0 };
         raw.push({
-          tick: barStart + hit.stepIndex * tps + hit.microTimingOffset,
+          tick: barStart + hit.stepIndex * tps + hit.microTimingOffset + h.tick,
           trackId: hit.trackId,
           midiNote: track.midiNote,
-          velocity: hit.velocity,
+          velocity: clampVelocity(hit.velocity + h.velocity),
           slotIndex,
           repeatIndex: r,
           stepIndex: hit.stepIndex,
