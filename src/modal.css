@@ -106,3 +106,6 @@
   word-break: break-all;
 }
 .share-url:focus { outline: 1px solid var(--link); }
+.reaper-actions { display: inline-flex; gap: 0.25rem; align-items: baseline; }
+.help-btn { opacity: 0.75; }
+.help-steps { margin: 0.25rem 0 0.75rem 1.25rem; padding: 0; line-height: 1.6; }

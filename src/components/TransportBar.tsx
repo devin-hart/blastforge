@@ -26,6 +26,8 @@ interface Props {
   onSaveJson: () => void;
   onLoadJson: () => void;
   onCopyLink: () => void;
+  onCopyReaper: () => void;
+  onReaperHelp: () => void;
 }
 
 export function TransportBar(props: Props) {
@@ -109,6 +111,10 @@ export function TransportBar(props: Props) {
         <span>exclude muted</span>
       </label>
       <button type="button" class="link-btn" onClick={props.onExport}>[ export .mid ]</button>
+      <span class="reaper-actions">
+        <button type="button" class="link-btn" onClick={props.onCopyReaper} title="Copy the song for the BlastForge paste script in REAPER">[copy for Reaper]</button>
+        <button type="button" class="link-btn help-btn" onClick={props.onReaperHelp} aria-label="How to paste into REAPER" title="How to paste into REAPER">[?]</button>
+      </span>
       <span class="file-actions">
         <button type="button" class="link-btn" onClick={props.onImportMid} title="Load a .mid file (or drop one on the page)">[import .mid]</button>
         <button type="button" class="link-btn" onClick={props.onSaveJson} title="Download the whole project as a backup file">[save .json]</button>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { BarTimeline } from './components/BarTimeline';
 import { HumanizeModal } from './components/HumanizeModal';
 import { PresetSection } from './components/PresetSection';
+import { ReaperHelpModal } from './components/ReaperHelpModal';
 import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
@@ -41,6 +42,7 @@ export function App() {
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [humanizeOpen, setHumanizeOpen] = useState(false);
+  const [reaperHelp, setReaperHelp] = useState(false);
 
   const loopRef = useRef({ loopBar, selected });
   loopRef.current = { loopBar, selected };
@@ -154,6 +156,8 @@ export function App() {
         onSaveJson={files.saveJson}
         onLoadJson={files.loadJson}
         onCopyLink={files.copyLink}
+        onCopyReaper={() => files.copyForReaper(excludeMuted)}
+        onReaperHelp={() => setReaperHelp(true)}
         onExport={() => {
           try {
             downloadMidi(store.get(), { excludeMuted });
@@ -219,6 +223,7 @@ export function App() {
 
       {confirmDialog}
       {files.elements}
+      {reaperHelp && <ReaperHelpModal onClose={() => setReaperHelp(false)} />}
 
 
       {humanizeOpen && (

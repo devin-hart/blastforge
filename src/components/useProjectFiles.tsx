@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Store } from '../logic/history';
 import { downloadBlob, projectFromJson, projectToJson, safeFileName } from '../logic/persistence';
 import { decodeShare, encodeShare, isShareHash, LONG_LINK } from '../logic/share';
+import { encodeMidiClip } from '../midi/clipboard';
+import { exportMidi } from '../midi/exporter';
 import { importMidi } from '../midi/importer';
 import type { Project } from '../types/sequencer';
 import { ShareLinkModal } from './ShareLinkModal';
@@ -21,7 +23,7 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
   const midInput = useRef<HTMLInputElement>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const [shareFallback, setShareFallback] = useState<{ url: string; reason: string } | null>(null);
+  const [shareFallback, setShareFallback] = useState<{ url: string; reason: string; reaper?: boolean } | null>(null);
   const opts = useRef({ confirm, fail, flash, onReplaced });
   opts.current = { confirm, fail, flash, onReplaced };
 
@@ -128,7 +130,14 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
     <>
       <input ref={midInput} type="file" accept=".mid,.midi,audio/midi" hidden onChange={onPick} />
       <input ref={jsonInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
-      {shareFallback && <ShareLinkModal url={shareFallback.url} reason={shareFallback.reason} onClose={() => setShareFallback(null)} />}
+      {shareFallback && (
+        <ShareLinkModal
+          url={shareFallback.url}
+          reason={shareFallback.reason}
+          onClose={() => setShareFallback(null)}
+          {...(shareFallback.reaper ? { title: 'Copy for Reaper', what: 'clip', linkWarning: false } : {})}
+        />
+      )}
       {dragging && <div class="drop-overlay" aria-hidden="true"><span>drop a .mid or .json to load it</span></div>}
     </>
   );
@@ -143,6 +152,23 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
       } catch (err) {
         opts.current.fail(err);
       }
+    },
+    /** Exported MIDI as clipboard text for public/reaper/BlastForge_paste.lua. */
+    copyForReaper: async (excludeMuted: boolean) => {
+      let text: string;
+      try {
+        const p = store.get();
+        text = encodeMidiClip(exportMidi(p, { excludeMuted }), p.title);
+      } catch (err) {
+        return opts.current.fail(err);
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (err) {
+        const why = err instanceof Error ? err.message : String(err);
+        return setShareFallback({ url: text, reason: `Your browser blocked copying to the clipboard (${why}).`, reaper: true });
+      }
+      opts.current.flash('copied for Reaper: run “BlastForge paste” there');
     },
     copyLink: async () => {
       let url: string;
