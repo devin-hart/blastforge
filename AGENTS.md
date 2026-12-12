@@ -37,7 +37,7 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `src/logic/persistence.ts` | localStorage session + user presets, JSON backup, download helper. |
 | `src/midi/exporter.ts` | Type 1 SMF export via `@tonejs/midi`. |
 | `src/midi/importer.ts` | `.mid` → Project (per-bar grid, micro offsets, repeat merging, unmapped rows). |
-| `src/components/` | StepGrid, VelocityLane, TransportBar, BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal, PresetSection (+ SavePresetModal); hooks `useProject`, `useProjectFiles` (import/save/load/drop/share links), `useUserPresets`, `usePlayback` (engine + playhead/follow), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
+| `src/components/` | StepGrid, VelocityLane, TransportBar, BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal, PresetSection (+ SavePresetModal), ShareLinkModal (clipboard fallback); hooks `useProject`, `useProjectFiles` (import/save/load/drop/share links), `useUserPresets`, `usePlayback` (engine + playhead/follow), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
 | `src/styles.css`, `src/song.css`, `src/modal.css` | Base/grid; timeline/presets/menu; dialogs, humanize, drop overlay. |
 | `scripts/fetch-samples.sh` | Sample download/convert pipeline; writes `public/samples/manifest.json`. Cache in `scripts/.cache/` (gitignored). |
 | `CREDITS.md` | Sample attribution (required by CC-BY). |

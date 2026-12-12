@@ -12,7 +12,7 @@ interface Props {
 }
 
 let modalCounter = 0;
-const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Themed dialog frame: backdrop, Esc/backdrop to close, focus trapped inside, focus restored on close. */
 export function Modal({ title, onClose, children, footer, wide, allowSpacePlay }: Props) {

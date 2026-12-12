@@ -4,6 +4,7 @@ import { downloadBlob, projectFromJson, projectToJson, safeFileName } from '../l
 import { decodeShare, encodeShare, isShareHash, LONG_LINK } from '../logic/share';
 import { importMidi } from '../midi/importer';
 import type { Project } from '../types/sequencer';
+import { ShareLinkModal } from './ShareLinkModal';
 import type { ConfirmOptions } from './useConfirm';
 
 interface Options {
@@ -20,6 +21,7 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
   const midInput = useRef<HTMLInputElement>(null);
   const jsonInput = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
+  const [shareFallback, setShareFallback] = useState<{ url: string; reason: string } | null>(null);
   const opts = useRef({ confirm, fail, flash, onReplaced });
   opts.current = { confirm, fail, flash, onReplaced };
 
@@ -126,6 +128,7 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
     <>
       <input ref={midInput} type="file" accept=".mid,.midi,audio/midi" hidden onChange={onPick} />
       <input ref={jsonInput} type="file" accept=".json,application/json" hidden onChange={onPick} />
+      {shareFallback && <ShareLinkModal url={shareFallback.url} reason={shareFallback.reason} onClose={() => setShareFallback(null)} />}
       {dragging && <div class="drop-overlay" aria-hidden="true"><span>drop a .mid or .json to load it</span></div>}
     </>
   );
@@ -151,7 +154,8 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
       try {
         await navigator.clipboard.writeText(url);
       } catch (err) {
-        return opts.current.fail(`Couldn't copy to the clipboard (${err instanceof Error ? err.message : String(err)}).`);
+        const why = err instanceof Error ? err.message : String(err);
+        return setShareFallback({ url, reason: `Your browser blocked copying to the clipboard (${why}).` });
       }
       if (url.length > LONG_LINK) {
         opts.current.fail(`Link copied, but it's ${url.length.toLocaleString()} characters long. Some chat apps and forums cut links over ${LONG_LINK.toLocaleString()} characters. If it arrives broken, send a .json backup instead.`);
