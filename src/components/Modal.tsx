@@ -7,13 +7,15 @@ interface Props {
   children: ComponentChildren;
   footer?: ComponentChildren;
   wide?: boolean;
+  /** Let the global Space play/stop shortcut work inside this dialog. */
+  allowSpacePlay?: boolean;
 }
 
 let modalCounter = 0;
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** Themed dialog frame: backdrop, Esc/backdrop to close, focus trapped inside, focus restored on close. */
-export function Modal({ title, onClose, children, footer, wide }: Props) {
+export function Modal({ title, onClose, children, footer, wide, allowSpacePlay }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useRef(`modal-title-${++modalCounter}`).current;
   const closeRef = useRef(onClose);
@@ -51,7 +53,7 @@ export function Modal({ title, onClose, children, footer, wide }: Props) {
 
   return (
     <div class="modal-backdrop" onPointerDown={(e) => { if (e.target === e.currentTarget) closeRef.current(); }}>
-      <div ref={panel} class={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panel} class={`modal ${wide ? 'wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby={titleId} data-space-play={allowSpacePlay ? '' : undefined}>
         <h2 id={titleId} class="modal-title">{title}</h2>
         <div class="modal-body">{children}</div>
         {footer && <div class="modal-footer">{footer}</div>}

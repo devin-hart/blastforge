@@ -6,13 +6,14 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
+- **Phase 3 done** (2026-12-12). Working: humanizer (derived clipped-Gaussian offsets, ⅛-step drift cap, accent protection, flam guard, lockRepeats, song/bar scopes) applied in render for playback + export; Humanize dialog with live preview (cancel discards via `store.cancelGroup`), re-roll, reset, in-dialog play + Space; transport badge `[humanize · song|bar]`. Themed confirm dialog replaced all `window.confirm`. 60 Vitest tests pass; build passes; browser click-through done.
 - **Phase 2 done** (2026-12-12). Working: song timeline (add/duplicate/delete/reorder bars, repeats, per-bar tempo, pattern linking with ⧉ marker, rename), loop-bar vs play-song with follow and seamless mode switching, 8 presets, row fill menu, undo/redo + bar copy/paste shortcuts, multi-bar export with tempo/meter changes. 50 Vitest tests pass; build passes; browser click-through done.
 - **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), Space play/stop, undo store.
-- Not yet verified: Safari `.ogg` decoding; `window.confirm` prompts (regrid, preset replace) clicked through in a browser (logic is unit-tested); touch devices.
+- Not yet verified: Safari `.ogg` decoding; touch devices; how humanized playback *sounds* (schedule verified, not listened to).
 - Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
 ## Next Step
-- Phase 3, step 1: `src/logic/humanizer.ts` — seeded hash `(seed, slotId, repeatIndex, hitId)` → clipped-Gaussian offsets per SPEC §5, applied inside `renderProject`; unit tests for bounds, step cap, lockRepeats, flam guard.
+- Phase 4, step 1: `src/midi/importer.ts` per SPEC §8 (scale to 480 PPQ, split bars at meter changes, slot tempos from tempo events, nearest step + residual micro, unmapped-note rows) + the export→import round-trip test.
 
 ---
 
@@ -113,8 +114,9 @@ Offsets are **not stored per hit**. They are computed at playback/export from hu
 - **Step-relative timing cap:** effective drift limit = `min(timingDrift, floor(ticksPerStep / 8))` → max 15 @ 16ths, 7 @ 32nds, 10 @ 16T, 5 @ 32T. Bias is not capped.
 - **`lockRepeats`:** when on, `repeatIndex` is dropped from the hash, so every repeat of a slot gets identical offsets.
 - **Scopes map to where params are stored:** Entire Song → `project.humanize`; Current Pattern → `pattern.humanize`. Pattern wins over song. (No Selection scope.)
-- **Flam Guard:** hits sharing (slot, repeat, stepIndex) get one shared drift value plus ≤ ±2 ticks spread. Hits with a non-zero `microTimingOffset` are excluded (deliberate flams survive).
-- **Actions:** Apply (write params at scope), Re-Roll (new `seed` at scope), Reset (null params at scope).
+- **Flam Guard:** hits sharing (slot, repeat, stepIndex) get one shared drift value; on-grid hits add ±1 tick jitter (≤ 2 ticks spread), clamped to the drift limit. Hits with a non-zero `microTimingOffset` take the shared drift with no jitter, so deliberate flams keep their exact spacing.
+- **Actions:** Apply (write params at scope), Re-Roll (new `seed` at scope), Reset (null params at scope, closes the dialog).
+- **Live preview:** dialog edits are dispatched into one undo group so playback hears them; Cancel/Esc discards the group (`store.cancelGroup`), Apply keeps it as one undo step. Opening a scope with no settings previews the defaults; untouched defaults are dropped when switching scope.
 - Final values:
   - `finalTick = slotStartTick + repeatIndex × barTicks + stepIndex × ticksPerStep + microTimingOffset + humanizeTick`
   - `finalVelocity = clamp(velocity + humanizeVelocity, 1, 127)`
@@ -204,6 +206,9 @@ src/App.tsx
 - 2026-12-12 — Applying a preset to a pattern still named "Pattern N" renames it to the preset; confirms before replacing existing hits (and says how many bars share the pattern).
 - 2026-12-12 — Presets panel is a horizontal strip (`PresetPanel.tsx`), not a sidebar: the grid needs the width.
 - 2026-12-12 — Row fill sets the row to exactly the fill (other steps cleared); existing hits on fill steps keep their velocity.
+- 2026-12-12 — Flam Guard refinement: deliberate offsets follow the step's shared drift instead of drifting independently (independent drift could reorder a grace note and its main hit at high drift).
+- 2026-12-12 — Humanize dialog previews live by writing to the store in a cancellable group (no separate preview state in the render path).
+- 2026-12-12 — Themed `Modal` + `useConfirm` replace `window.confirm` (user request). Global shortcuts are ignored inside dialogs; dialogs can opt in to Space play/stop (`allowSpacePlay`).
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.

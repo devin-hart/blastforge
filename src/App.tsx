@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'preact/hooks';
 import { BarTimeline } from './components/BarTimeline';
+import { HumanizeModal } from './components/HumanizeModal';
 import { PresetPanel } from './components/PresetPanel';
 import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
@@ -36,6 +37,7 @@ export function App() {
   const [note, setNote] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
+  const [humanizeOpen, setHumanizeOpen] = useState(false);
 
   const loopRef = useRef({ loopBar, selected });
   loopRef.current = { loopBar, selected };
@@ -149,6 +151,8 @@ export function App() {
         onTimeSignature={(ts) => regrid(ts, subdivisionFor(ts, pattern.subdivision))}
         onSubdivision={(sub) => regrid(pattern.timeSignature, sub)}
         onExcludeMuted={setExcludeMuted}
+        humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
+        onHumanize={() => setHumanizeOpen(true)}
         onExport={() => {
           try {
             downloadMidi(store.get(), { excludeMuted });
@@ -213,6 +217,17 @@ export function App() {
       </section>
 
       {confirmDialog}
+
+      {humanizeOpen && (
+        <HumanizeModal
+          store={store}
+          project={project}
+          pattern={pattern}
+          playing={playing}
+          onTogglePlay={togglePlay}
+          onClose={() => setHumanizeOpen(false)}
+        />
+      )}
 
       {menu && (
         <RowFillMenu

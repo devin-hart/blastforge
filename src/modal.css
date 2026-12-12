@@ -49,3 +49,25 @@
 .modal-footer .footer-left { margin-right: auto; display: flex; gap: 1.1rem; }
 .link-btn:focus-visible { outline: 1px dashed var(--muted); outline-offset: 3px; }
 @keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Humanize ---------- */
+.hz-scope { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-bottom: 0.4rem; font-family: var(--type); }
+.hz-scope input, .hz-checks input { accent-color: var(--link); }
+.hz-scope .check span, .hz-checks .check span { text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: var(--fg); }
+.hz-note { color: var(--muted); font-size: 0.82rem; margin: 0.2rem 0 0.5rem; }
+.hz-grid {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 11rem;
+  align-items: center;
+  gap: 0.55rem 0.9rem;
+  margin: 0.9rem 0 0.4rem;
+}
+.hz-grid label { font-family: var(--type); color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.hz-grid input[type="range"] { width: 100%; accent-color: var(--link); }
+.hz-val { font-family: var(--mono); font-size: 0.82rem; color: var(--fg); }
+.hz-checks { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.8rem; }
+.humanize-btn { color: var(--muted); }
+.humanize-btn.on { color: var(--link); }
+@media (max-width: 560px) {
+  .hz-grid { grid-template-columns: 1fr; }
+}

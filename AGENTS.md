@@ -29,11 +29,12 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `src/logic/arrangement.ts` | Slot/pattern-library edits (add, duplicate, link, reorder, repeats, slot tempo) + row fills. |
 | `src/data/presets.ts` | The 8 factory presets as builders per subdivision. |
 | `src/logic/render.ts` | Project → absolute notes + tempo map. Shared by audio and export; humanize hooks in here. |
-| `src/logic/history.ts` | Store with grouped undo/redo snapshots. |
+| `src/logic/history.ts` | Store with grouped undo/redo snapshots; `cancelGroup` discards a live-preview group. |
+| `src/logic/humanizer.ts` | Seeded clipped-Gaussian humanize offsets (called from render.ts only). |
 | `src/audio/engine.ts` | Sample loading, lookahead scheduler, velocity layers, hi-hat choke. |
 | `src/midi/exporter.ts` | Type 1 SMF export via `@tonejs/midi`. |
-| `src/components/` | StepGrid, VelocityLane, TransportBar, BarTimeline, PresetPanel, RowFillMenu; hooks `useProject`, `usePlayback` (engine + playhead/follow), `useShortcuts`. |
-| `src/styles.css`, `src/song.css` | Base/grid styles; timeline/presets/menu styles. |
+| `src/components/` | StepGrid, VelocityLane, TransportBar, BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal; hooks `useProject`, `usePlayback` (engine + playhead/follow), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
+| `src/styles.css`, `src/song.css`, `src/modal.css` | Base/grid; timeline/presets/menu; dialogs + humanize. |
 | `scripts/fetch-samples.sh` | Sample download/convert pipeline. Cache in `scripts/.cache/` (gitignored). |
 | `CREDITS.md` | Sample attribution (required by CC-BY). |
 

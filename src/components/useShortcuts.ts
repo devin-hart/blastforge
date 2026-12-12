@@ -31,9 +31,14 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
 
   useEffect(() => {
     const isSpace = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey;
-    const inModal = (t: EventTarget | null) => t instanceof Element && t.closest('[aria-modal="true"]') !== null;
+    const dialogOf = (t: EventTarget | null) => (t instanceof Element ? t.closest('[aria-modal="true"]') : null);
+    // Dialogs own the keyboard, except Space in dialogs that opt in (e.g. Humanize live preview).
+    const blocked = (e: KeyboardEvent) => {
+      const d = dialogOf(e.target);
+      return d !== null && !(isSpace(e) && d.hasAttribute('data-space-play'));
+    };
     const down = (e: KeyboardEvent) => {
-      if (inModal(e.target)) return; // dialogs own the keyboard
+      if (blocked(e)) return;
       const h = ref.current;
       if (isSpace(e)) {
         if (spaceBelongsTo(e.target)) return;
@@ -61,7 +66,7 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
     };
     // Swallow Space keyup so a focused button isn't also clicked.
     const up = (e: KeyboardEvent) => {
-      if (isSpace(e) && !spaceBelongsTo(e.target) && !inModal(e.target)) e.preventDefault();
+      if (isSpace(e) && !spaceBelongsTo(e.target) && !blocked(e)) e.preventDefault();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

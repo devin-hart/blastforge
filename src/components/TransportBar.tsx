@@ -19,6 +19,9 @@ interface Props {
   onSubdivision: (sub: Subdivision) => void;
   onExcludeMuted: (v: boolean) => void;
   onExport: () => void;
+  /** 'song' | 'bar' | null — where humanize is active for the selected bar. */
+  humanizeScope: 'song' | 'bar' | null;
+  onHumanize: () => void;
 }
 
 export function TransportBar(props: Props) {
@@ -86,6 +89,10 @@ export function TransportBar(props: Props) {
           ))}
         </select>
       </label>
+
+      <button type="button" class={`link-btn humanize-btn ${props.humanizeScope ? 'on' : ''}`} onClick={props.onHumanize}>
+        [humanize{props.humanizeScope ? ` · ${props.humanizeScope}` : ''}]
+      </button>
 
       <div class="spacer" />
 
