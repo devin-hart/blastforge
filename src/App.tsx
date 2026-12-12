@@ -14,10 +14,11 @@ import { useProjectFiles } from './components/useProjectFiles';
 import { VelocityLane } from './components/VelocityLane';
 import { useBarView } from './components/useBarView';
 import { ViewBarsPicker } from './components/ViewBarsPicker';
+import { useGridEdits } from './components/useGridEdits';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
-  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode, ensureSlots } from './logic/arrangement';
-import { remapPattern, setCell, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
+  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode } from './logic/arrangement';
+import { remapPattern, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
 import { loadSession, saveSession } from './logic/persistence';
 import { createProject, findPattern } from './logic/project';
@@ -133,36 +134,7 @@ export function App() {
   };
 
   // Click-to-hear: the first cell of a grid click/drag plays at its new velocity; the velocity lane plays on release.
-  const heard = useRef<{ paintGroup: string | null; lane: { trackId: string; velocity: number } | null }>({ paintGroup: null, lane: null });
-  const hear = (trackId: string, velocity: number) => {
-    const track = store.get().tracks.find((t) => t.id === trackId);
-    if (track) audition(track.id, track.sampleKey, velocity);
-  };
-  /** Select a song bar; a placeholder bar past the end is created first (with any bars before it). */
-  const selectSlot = (slotIndex: number) => {
-    if (slotIndex >= store.get().arrangement.length) run((p) => ensureSlots(p, slotIndex));
-    setSelected(slotIndex);
-  };
-  const onSetCell = (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => {
-    const creating = slotIndex >= store.get().arrangement.length;
-    run((p) => {
-      const q = ensureSlots(p, slotIndex);
-      return setCell(q, q.arrangement[slotIndex].patternId, trackId, step, velocity);
-    }, group);
-    if (creating) setSelected(slotIndex);
-    if (velocity === null) return;
-    if (group.startsWith('lane-')) heard.current.lane = { trackId, velocity };
-    else if (group !== heard.current.paintGroup) {
-      heard.current.paintGroup = group;
-      hear(trackId, velocity);
-    }
-  };
-  const onLaneGestureEnd = () => {
-    store.endGroup();
-    const last = heard.current.lane;
-    heard.current.lane = null;
-    if (last) hear(last.trackId, last.velocity);
-  };
+  const { selectSlot, onSetCell, onLaneGestureEnd } = useGridEdits({ store, run, audition, setSelected });
 
   const closeMenu = useCallback(() => setMenu(null), []);
   const focused = project.tracks.find((t) => t.id === focusTrack) ?? project.tracks[0];
