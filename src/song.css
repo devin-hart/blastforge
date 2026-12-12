@@ -77,3 +77,36 @@
 .row-menu button:hover, .row-menu button:focus { background: rgba(196, 67, 79, 0.2); color: var(--fg-strong); outline: none; }
 
 .slot-actions { display: flex; gap: 0.2rem 0.8rem; flex-wrap: wrap; }
+
+/* ---------- Multi-bar grid ---------- */
+.view-bars { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.8rem; margin: 0 0 0.6rem; }
+.view-bars .link-btn { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
+.view-bars .link-btn.active { color: var(--link); }
+.muted-note { color: var(--muted); font-size: 0.85rem; }
+
+.grid.multi { grid-template-rows: 26px; }
+.bar-head {
+  height: 26px;
+  overflow: hidden;
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 6px;
+  background: none;
+  border: none;
+  border-left: 3px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--type);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.bar-head:hover { color: var(--fg-strong); }
+.bar-head.selected { color: var(--link); border-left-color: var(--link); background: rgba(196, 67, 79, 0.1); }
+.bar-head.playing .bar-head-idx { color: var(--fg-strong); }
+.bar-head-idx { font-family: var(--mono); font-size: 0.75rem; }
+.bar-head-meta { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); }
+
+.cell.bar-start, .lane-col.bar-start, .step-num.bar-start { border-left: 3px solid #5e1a22; }
+.cell.other-bar { filter: brightness(0.82); }
+.lane-col.other-bar { filter: brightness(0.82); }

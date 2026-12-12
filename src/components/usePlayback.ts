@@ -12,8 +12,8 @@ export interface Playhead {
 
 interface Options {
   store: Store;
-  /** Read every scheduler tick: loop just this slot, or null for the whole song. */
-  loopSlot: () => number | null;
+  /** Read every scheduler tick: loop these slots (inclusive), or null for the whole song. */
+  loopRange: () => [number, number] | null;
   /** Called when song playback moves into another slot (for follow). */
   onSlotChange: (slotIndex: number) => void;
   onError: (message: string) => void;
@@ -22,12 +22,12 @@ interface Options {
 const engine = new AudioEngine();
 let audioUnlocked = false;
 
-export function usePlayback({ store, loopSlot, onSlotChange, onError }: Options) {
+export function usePlayback({ store, loopRange, onSlotChange, onError }: Options) {
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [playhead, setPlayhead] = useState<Playhead | null>(null);
-  const cb = useRef({ loopSlot, onSlotChange, onError });
-  cb.current = { loopSlot, onSlotChange, onError };
+  const cb = useRef({ loopRange, onSlotChange, onError });
+  cb.current = { loopRange, onSlotChange, onError };
 
   engine.onError = (err) => {
     setPlaying(false);
@@ -54,7 +54,7 @@ export function usePlayback({ store, loopSlot, onSlotChange, onError }: Options)
         });
         if (at.slotIndex !== lastSlot) {
           lastSlot = at.slotIndex;
-          if (cb.current.loopSlot() === null) cb.current.onSlotChange(at.slotIndex);
+          if (cb.current.loopRange() === null) cb.current.onSlotChange(at.slotIndex);
         }
       } else {
         setPlayhead(null);
@@ -85,8 +85,11 @@ export function usePlayback({ store, loopSlot, onSlotChange, onError }: Options)
     setLoading(true);
     engine
       .play(store.get, () => {
-        const s = cb.current.loopSlot();
-        return s === null ? {} : { slotIndex: Math.min(s, store.get().arrangement.length - 1) };
+        const r = cb.current.loopRange();
+        if (r === null) return {};
+        const last = store.get().arrangement.length - 1; // undo/delete can shrink the song mid-play
+        const to = Math.min(r[1], last);
+        return { slotRange: [Math.min(r[0], to), to] as [number, number] };
       })
       .then(
         () => { setLoading(false); setPlaying(true); },

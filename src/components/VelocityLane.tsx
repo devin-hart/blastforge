@@ -1,47 +1,51 @@
 import { useEffect, useRef } from 'preact/hooks';
-import type { Pattern, Track } from '../types/sequencer';
+import type { Track } from '../types/sequencer';
 import { clampVelocity, hitsAt, primaryHit, stepCountOf } from '../logic/project';
 import { stepsPerBeat } from '../logic/timing';
-import { tierClass } from './StepGrid';
+import { gridColumns, tierClass } from './StepGrid';
+import type { Segment } from './useBarView';
 
 interface Props {
-  pattern: Pattern;
+  segments: Segment[];
   track: Track;
-  onSetCell: (trackId: string, step: number, velocity: number | null, group: string) => void;
+  selectedSlot: number;
+  onSelectSlot: (slotIndex: number) => void;
+  onSetCell: (patternId: string, trackId: string, step: number, velocity: number | null, group: string) => void;
   onGestureEnd: () => void;
 }
 
 let laneGesture = 0;
 
-/** Drag bars to set any velocity 1–127 on existing hits of the focused track. */
-export function VelocityLane({ pattern, track, onSetCell, onGestureEnd }: Props) {
-  const steps = stepCountOf(pattern);
-  const spb = stepsPerBeat(pattern.subdivision);
+/** Drag bars to set any velocity 1–127 on existing hits of the focused track, across the shown bars. */
+export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSetCell, onGestureEnd }: Props) {
   const group = useRef<string | null>(null);
-  const cb = useRef({ onSetCell, onGestureEnd, pattern, track });
-  cb.current = { onSetCell, onGestureEnd, pattern, track };
+  const cb = useRef({ onSetCell, onGestureEnd, segments, track });
+  cb.current = { onSetCell, onGestureEnd, segments, track };
 
-  const last = useRef<{ step: number; v: number } | null>(null);
+  const last = useRef<{ seg: number; step: number; v: number } | null>(null);
 
   const apply = (x: number, y: number) => {
     const col = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-lane-step]');
     if (!col || !group.current) return;
+    const seg = Number(col.dataset.laneSeg);
     const step = Number(col.dataset.laneStep);
     const rect = col.getBoundingClientRect();
     const v = clampVelocity(((rect.bottom - y) / rect.height) * 127);
-    const { pattern: p, track: t } = cb.current;
+    const { segments: segs, track: t } = cb.current;
+    const pattern = segs[seg]?.pattern;
+    if (!pattern) return;
     const set = (s: number, vel: number) => {
-      if (primaryHit(hitsAt(p, t.id, s))) cb.current.onSetCell(t.id, s, clampVelocity(vel), group.current!);
+      if (primaryHit(hitsAt(pattern, t.id, s))) cb.current.onSetCell(pattern.id, t.id, s, clampVelocity(vel), group.current!);
     };
-    // Interpolate across columns skipped by a fast drag.
+    // Interpolate across columns skipped by a fast drag (within one bar).
     const prev = last.current;
-    if (prev && prev.step !== step) {
+    if (prev && prev.seg === seg && prev.step !== step) {
       const dir = step > prev.step ? 1 : -1;
       const span = Math.abs(step - prev.step);
       for (let i = 1; i < span; i++) set(prev.step + i * dir, prev.v + ((v - prev.v) * i) / span);
     }
     set(step, v);
-    last.current = { step, v };
+    last.current = { seg, step, v };
   };
 
   useEffect(() => {
@@ -64,36 +68,43 @@ export function VelocityLane({ pattern, track, onSetCell, onGestureEnd }: Props)
     };
   }, []);
 
-  const cols = `var(--label-w) repeat(${steps}, minmax(var(--cell-min), 1fr))`;
+  const multi = segments.length > 1;
   return (
     <div class="grid-scroll">
-      <div class="lane" style={{ gridTemplateColumns: cols }}>
+      <div class="lane" style={{ gridTemplateColumns: gridColumns(segments) }}>
         <div class="lane-label">
           <span class="lane-title">{track.name}</span>
           <span class="lane-hint">velocity</span>
         </div>
-        {Array.from({ length: steps }, (_, s) => {
-          const hit = primaryHit(hitsAt(pattern, track.id, s));
-          return (
-            <div
-              key={s}
-              class={`lane-col ${s % spb === 0 ? 'beat' : ''} ${hit ? '' : 'empty'}`}
-              data-lane-step={s}
-              onPointerDown={(e) => {
-                if (e.button !== 0) return;
-                e.preventDefault();
-                laneGesture += 1;
-                group.current = `lane-${laneGesture}`;
-                apply(e.clientX, e.clientY);
-              }}
-            >
-              {hit && (
-                <div class={`lane-bar ${tierClass(hit.velocity)}`} style={{ height: `${(hit.velocity / 127) * 100}%` }}>
-                  <span class="lane-val">{hit.velocity}</span>
-                </div>
-              )}
-            </div>
-          );
+        {segments.map((segment, si) => {
+          const steps = stepCountOf(segment.pattern);
+          const spb = stepsPerBeat(segment.pattern.subdivision);
+          const dim = multi && segment.slotIndex !== selectedSlot;
+          return Array.from({ length: steps }, (_, s) => {
+            const hit = primaryHit(hitsAt(segment.pattern, track.id, s));
+            return (
+              <div
+                key={`${si}-${s}`}
+                class={`lane-col ${s % spb === 0 ? 'beat' : ''} ${s === 0 && si > 0 ? 'bar-start' : ''} ${dim ? 'other-bar' : ''} ${hit ? '' : 'empty'}`}
+                data-lane-seg={si}
+                data-lane-step={s}
+                onPointerDown={(e) => {
+                  if (e.button !== 0) return;
+                  e.preventDefault();
+                  if (segment.slotIndex !== selectedSlot) onSelectSlot(segment.slotIndex);
+                  laneGesture += 1;
+                  group.current = `lane-${laneGesture}`;
+                  apply(e.clientX, e.clientY);
+                }}
+              >
+                {hit && (
+                  <div class={`lane-bar ${tierClass(hit.velocity)}`} style={{ height: `${(hit.velocity / 127) * 100}%` }}>
+                    <span class="lane-val">{hit.velocity}</span>
+                  </div>
+                )}
+              </div>
+            );
+          });
         })}
       </div>
     </div>

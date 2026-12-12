@@ -34,6 +34,8 @@ export interface RenderOptions {
   excludeMuted?: boolean;
   /** Render only this slot (loop-bar playback), starting at tick 0 with its effective tempo. */
   slotIndex?: number;
+  /** Render only slots from..to inclusive (loop the bars on screen). Overrides slotIndex. */
+  slotRange?: [from: number, to: number];
 }
 
 /** Tempo in force at a slot: its own override, else the last override before it, else the project tempo. */
@@ -79,22 +81,23 @@ export function tickToSeconds(tick: number, tempos: TempoChange[]): number {
 
 export function renderProject(project: Project, opts: RenderOptions = {}): RenderResult {
   const tracks = new Map(project.tracks.map((t) => [t.id, t]));
-  const only = opts.slotIndex;
-  if (only !== undefined && !project.arrangement[only]) {
-    throw new Error(`renderProject: slot ${only} does not exist`);
+  const range = opts.slotRange ?? (opts.slotIndex !== undefined ? [opts.slotIndex, opts.slotIndex] : undefined);
+  if (range && (!project.arrangement[range[0]] || !project.arrangement[range[1]] || range[0] > range[1])) {
+    throw new Error(`renderProject: slot range ${range[0]}–${range[1]} does not exist`);
   }
-  const tempos: TempoChange[] = [{ tick: 0, bpm: only === undefined ? project.tempo : effectiveTempo(project, only) }];
+  const tempos: TempoChange[] = [{ tick: 0, bpm: range ? effectiveTempo(project, range[0]) : project.tempo }];
   const slots: SlotSpan[] = [];
   const raw: Omit<RenderedNote, 'time'>[] = [];
   let cursor = 0;
 
   project.arrangement.forEach((slot, slotIndex) => {
-    if (only !== undefined && slotIndex !== only) return;
+    if (range && (slotIndex < range[0] || slotIndex > range[1])) return;
     const pattern = findPattern(project, slot.patternId);
     const tps = TICKS_PER_STEP[pattern.subdivision];
     const humanize = paramsFor(project, pattern);
     const bar = stepCountOf(pattern) * tps;
-    if (slot.tempo !== null && only === undefined) {
+    // In a range, the first slot's tempo is already in tempos[0] (effectiveTempo).
+    if (slot.tempo !== null && (!range || slotIndex > range[0])) {
       if (cursor === 0) tempos[0] = { tick: 0, bpm: slot.tempo };
       else if (tempos[tempos.length - 1].bpm !== slot.tempo) tempos.push({ tick: cursor, bpm: slot.tempo });
     }

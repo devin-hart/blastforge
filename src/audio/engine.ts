@@ -140,7 +140,7 @@ export class AudioEngine {
     const rendered = renderProject(project, { ...options, audibleOnly: true });
     const dur = rendered.totalSeconds;
     if (dur <= 0) return;
-    const modeKey = String(options.slotIndex ?? 'song');
+    const modeKey = options.slotRange ? options.slotRange.join('-') : String(options.slotIndex ?? 'song');
     if (this.loopDur > 0 && modeKey !== this.modeKey) {
       // Loop bar ↔ song (or a different bar): continue from the same musical position if it exists
       // in the new loop, else from the new loop's start.

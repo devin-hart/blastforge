@@ -12,6 +12,8 @@ import { useConfirm } from './components/useConfirm';
 import { useProject } from './components/useStore';
 import { useProjectFiles } from './components/useProjectFiles';
 import { VelocityLane } from './components/VelocityLane';
+import { useBarView } from './components/useBarView';
+import { ViewBarsPicker } from './components/ViewBarsPicker';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
   removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode,
@@ -45,8 +47,9 @@ export function App() {
   const [confirm, confirmDialog] = useConfirm();
   const [humanizeOpen, setHumanizeOpen] = useState(false);
 
-  const loopRef = useRef({ loopBar, selected });
-  loopRef.current = { loopBar, selected };
+  const view = useBarView(project, selected);
+  const loopRef = useRef({ loopBar, selected, view });
+  loopRef.current = { loopBar, selected, view };
 
   const fail = (err: unknown) => setError(err instanceof Error ? err.message : String(err));
   /** Short confirmation toast at the bottom of the screen (visible wherever you've scrolled). */
@@ -84,7 +87,11 @@ export function App() {
 
   const { playing, loading, playhead, togglePlay, unlock, audition } = usePlayback({
     store,
-    loopSlot: () => (loopRef.current.loopBar ? loopRef.current.selected : null),
+    // [loop bar] loops every bar on screen, so you hear what you see.
+    loopRange: () => {
+      const { loopBar: on, view: v } = loopRef.current;
+      return on ? [v.start, v.start + v.count - 1] : null;
+    },
     onSlotChange: setSelected,
     onError: setError,
   });
@@ -132,8 +139,8 @@ export function App() {
     const track = store.get().tracks.find((t) => t.id === trackId);
     if (track) audition(track.id, track.sampleKey, velocity);
   };
-  const onSetCell = (trackId: string, step: number, velocity: number | null, group: string) => {
-    run((p) => setCell(p, pattern.id, trackId, step, velocity), group);
+  const onSetCell = (patternId: string, trackId: string, step: number, velocity: number | null, group: string) => {
+    run((p) => setCell(p, patternId, trackId, step, velocity), group);
     if (velocity === null) return;
     if (group.startsWith('lane-')) heard.current.lane = { trackId, velocity };
     else if (group !== heard.current.paintGroup) {
@@ -150,7 +157,6 @@ export function App() {
 
   const closeMenu = useCallback(() => setMenu(null), []);
   const focused = project.tracks.find((t) => t.id === focusTrack) ?? project.tracks[0];
-  const playStep = playhead && playhead.slotIndex === selected ? playhead.step : null;
 
   return (
     <div class="app">
@@ -230,10 +236,13 @@ export function App() {
       <PresetSection project={project} pattern={pattern} run={run} confirm={confirm} flash={flash} fail={fail} />
 
       <section class="dh-card editor">
+        <ViewBarsPicker viewBars={view.viewBars} shown={view.count} songBars={project.arrangement.length} onChange={view.setViewBars} />
         <StepGrid
-          pattern={pattern}
+          segments={view.segments}
           tracks={project.tracks}
-          playStep={playStep}
+          selectedSlot={selected}
+          onSelectSlot={setSelected}
+          playhead={playhead}
           focusTrack={focused.id}
           onFocus={setFocusTrack}
           onSetCell={onSetCell}
@@ -243,7 +252,7 @@ export function App() {
           onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
           onFirstInteraction={unlock}
         />
-        <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
+        <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={setSelected} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
         <p class="hint">
           New here? See <a href="#how-it-works">[how it works]</a> below.
         </p>

@@ -82,4 +82,26 @@ describe('single-slot render + locate', () => {
     expect(locateTick(full.slots, 3840)).toEqual({ slotIndex: 1, repeatIndex: 0, tickInBar: 0 });
     expect(locateTick(full.slots, 99999)).toBeNull();
   });
+
+  it('renders a range of slots with the right tempos', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'kick', 0, 100);
+    p = {
+      ...p,
+      arrangement: [
+        { id: 'a', patternId: pid, repeats: 1, tempo: 150 },
+        { id: 'b', patternId: pid, repeats: 2, tempo: null },
+        { id: 'c', patternId: pid, repeats: 1, tempo: 200 },
+        { id: 'd', patternId: pid, repeats: 1, tempo: null },
+      ],
+    };
+    const r = renderProject(p, { slotRange: [1, 2] });
+    expect(r.slots.map((x) => [x.slotIndex, x.startTick])).toEqual([[1, 0], [2, 3840]]);
+    expect(r.notes.map((n) => [n.slotIndex, n.tick])).toEqual([[1, 0], [1, 1920], [2, 3840]]);
+    expect(r.tempos).toEqual([{ tick: 0, bpm: 150 }, { tick: 3840, bpm: 200 }]);
+    // a range starting on a slot with its own tempo begins at that tempo
+    expect(renderProject(p, { slotRange: [2, 3] }).tempos).toEqual([{ tick: 0, bpm: 200 }]);
+    expect(() => renderProject(p, { slotRange: [3, 9] })).toThrow(/does not exist/);
+  });
 });
