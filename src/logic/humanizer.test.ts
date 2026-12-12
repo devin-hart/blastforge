@@ -53,7 +53,7 @@ describe('humanizeHit', () => {
     const pat = { ...pattern(), subdivision: '32' as const };
     const params = P({ timingDrift: 15, velocityVariance: 25, bias: -4, flamGuard: false });
     for (let i = 0; i < 500; i++) {
-      const o = humanizeHit(params, pat, { id: `h${i}`, trackId: 'kick', stepIndex: i % 32, velocity: 90, microTimingOffset: 0 }, { slotId: 's', repeatIndex: 0 });
+      const o = humanizeHit(params, pat, { id: `h${i}`, trackId: 'kick', stepIndex: i % 32, velocity: 90, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0 });
       expect(o.tick - params.bias).toBeGreaterThanOrEqual(-7);
       expect(o.tick - params.bias).toBeLessThanOrEqual(7);
       expect(Math.abs(o.velocity)).toBeLessThanOrEqual(25);
@@ -63,7 +63,7 @@ describe('humanizeHit', () => {
   it('protects accents to ±3', () => {
     const params = P({ velocityVariance: 25 });
     for (let i = 0; i < 300; i++) {
-      const o = humanizeHit(params, pattern(), { id: `a${i}`, trackId: 'snare', stepIndex: 0, velocity: 122, microTimingOffset: 0 }, { slotId: 's', repeatIndex: 0 });
+      const o = humanizeHit(params, pattern(), { id: `a${i}`, trackId: 'snare', stepIndex: 0, velocity: 122, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0 });
       expect(Math.abs(o.velocity)).toBeLessThanOrEqual(3);
     }
   });
@@ -103,6 +103,15 @@ describe('humanized render', () => {
     const main = at3.find((n) => n.velocity > 100)!;
     expect(main.tick - grace.tick).toBeGreaterThanOrEqual(19);
     expect(main.tick - grace.tick).toBeLessThanOrEqual(21);
+  });
+
+  it('depends on hit content and position, not generated ids', () => {
+    const { p, pid } = blast();
+    const h = setHumanize(p, { kind: 'song' }, P({ timingDrift: 10, velocityVariance: 20 }));
+    const renamed = { ...h, patterns: h.patterns.map((x) => (x.id === pid ? { ...x, hits: x.hits.map((hit, i) => ({ ...hit, id: `other-${i}` })) } : x)) };
+    const slotRenamed = { ...renamed, arrangement: renamed.arrangement.map((s) => ({ ...s, id: `${s.id}-x` })) };
+    const ticks = (q: typeof h) => renderProject(q).notes.map((n) => [n.tick, n.velocity]);
+    expect(ticks(slotRenamed)).toEqual(ticks(h));
   });
 
   it('repeats differ unless lockRepeats', () => {

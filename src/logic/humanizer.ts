@@ -1,6 +1,7 @@
 /**
  * Non-destructive humanizer (SPEC §5). Offsets are derived, never stored:
- * hash(seed, slotId, repeatIndex, hitId) → clipped Gaussian (σ = limit / 2).
+ * hash(seed, slotIndex, repeatIndex, hit content) → clipped Gaussian (σ = limit / 2). Keys use positions and
+ * hit content (track, step, offset), never generated ids, so share links / backups reproduce the same feel.
  */
 import type { Hit, HumanizeParams, Pattern, Project } from '../types/sequencer';
 import { TICKS_PER_STEP } from './timing';
@@ -62,18 +63,19 @@ export interface HumanizeOffset {
 }
 
 export interface HitContext {
-  slotId: string;
+  slotIndex: number;
   repeatIndex: number;
 }
 
 export function humanizeHit(params: HumanizeParams, pattern: Pattern, hit: Hit, ctx: HitContext): HumanizeOffset {
   const rep = params.lockRepeats ? 0 : ctx.repeatIndex;
-  const base = `${params.seed}|${ctx.slotId}|${rep}`;
+  const base = `${params.seed}|${ctx.slotIndex}|${rep}`;
+  const key = `${hit.trackId}@${hit.stepIndex}${hit.microTimingOffset ? `~${hit.microTimingOffset}` : ''}`;
 
   const vLimit = params.protectAccents && hit.velocity >= ACCENT_THRESHOLD
     ? Math.min(params.velocityVariance, ACCENT_VELOCITY_LIMIT)
     : params.velocityVariance;
-  const velocity = clippedGaussian(`${base}|${hit.id}|v`, vLimit);
+  const velocity = clippedGaussian(`${base}|${key}|v`, vLimit);
 
   const limit = driftLimit(params, pattern);
   let drift: number;
@@ -82,11 +84,11 @@ export function humanizeHit(params: HumanizeParams, pattern: Pattern, hit: Hit, 
     // on-grid hits get a tiny independent jitter.
     const shared = clippedGaussian(`${base}|step${hit.stepIndex}|t`, limit);
     const jitter = hit.microTimingOffset === 0
-      ? clippedGaussian(`${base}|${hit.id}|j`, Math.min(FLAM_GUARD_JITTER, limit))
+      ? clippedGaussian(`${base}|${key}|j`, Math.min(FLAM_GUARD_JITTER, limit))
       : 0;
     drift = Math.max(-limit, Math.min(limit, shared + jitter));
   } else {
-    drift = clippedGaussian(`${base}|${hit.id}|t`, limit);
+    drift = clippedGaussian(`${base}|${key}|t`, limit);
   }
   return { tick: drift + params.bias, velocity };
 }

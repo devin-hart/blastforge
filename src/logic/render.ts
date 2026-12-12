@@ -106,7 +106,7 @@ export function renderProject(project: Project, opts: RenderOptions = {}): Rende
         if (!track) throw new Error(`renderProject: hit ${hit.id} references unknown track ${hit.trackId}`);
         if (opts.audibleOnly && !isAudible(track, project.tracks)) continue;
         if (opts.excludeMuted && track.mute) continue;
-        const h = humanize ? humanizeHit(humanize, pattern, hit, { slotId: slot.id, repeatIndex: r }) : { tick: 0, velocity: 0 };
+        const h = humanize ? humanizeHit(humanize, pattern, hit, { slotIndex, repeatIndex: r }) : { tick: 0, velocity: 0 };
         raw.push({
           tick: barStart + hit.stepIndex * tps + hit.microTimingOffset + h.tick,
           trackId: hit.trackId,
