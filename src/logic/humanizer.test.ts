@@ -97,7 +97,7 @@ describe('humanized render', () => {
     let { p, pid } = blast();
     const pat = findPattern(p, pid);
     p = { ...p, patterns: [{ ...pat, hits: [...pat.hits, { id: 'grace', trackId: 'snare', stepIndex: 3, velocity: 60, microTimingOffset: -20 }] }] };
-    const h = setHumanize(p, { kind: 'song' }, P({ timingDrift: 15 }));
+    const h = setHumanize(p, { kind: 'song' }, P({ timingDrift: 15, velocityVariance: 0 }));
     const at3 = renderProject(h).notes.filter((n) => n.stepIndex === 3 && n.trackId === 'snare');
     const grace = at3.find((n) => n.velocity <= 63)!;
     const main = at3.find((n) => n.velocity > 100)!;
