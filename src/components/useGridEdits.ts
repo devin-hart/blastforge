@@ -1,7 +1,7 @@
 import { useRef } from 'preact/hooks';
 import type { Edit, Store } from '../logic/history';
 import { ensureSlots } from '../logic/arrangement';
-import { setCell } from '../logic/edits';
+import { setCell, setNudge } from '../logic/edits';
 
 interface Options {
   store: Store;
@@ -46,5 +46,10 @@ export function useGridEdits({ store, run, audition, setSelected }: Options) {
     if (last) hear(last.trackId, last.velocity);
   };
 
-  return { selectSlot, onSetCell, onLaneGestureEnd };
+  /** Early/late offset of a cell's hit (timing lane). Placeholder bars have no hits, so nothing is created. */
+  const onSetNudge = (slotIndex: number, trackId: string, step: number, ticks: number, group: string) => {
+    run((p) => setNudge(p, p.arrangement[slotIndex].patternId, trackId, step, ticks), group);
+  };
+
+  return { selectSlot, onSetCell, onSetNudge, onLaneGestureEnd };
 }

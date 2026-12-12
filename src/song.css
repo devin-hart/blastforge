@@ -117,3 +117,36 @@
 .cell.placeholder.beat { border-left: 2px dashed #2a2523; }
 .cell.placeholder.bar-start { border-left: 3px dashed #5e1a22; }
 .lane-col.placeholder { background: #0b0909; cursor: default; }
+
+/* ---------- Lane mode toggle + timing lane ---------- */
+.lane-modes { display: flex; gap: 0.4rem; margin-top: 2px; }
+.lane-modes .link-btn { color: var(--muted); font-size: 0.75rem; white-space: nowrap; padding: 0; }
+.lane-modes .link-btn.active { color: var(--link); }
+.tlane-col { align-items: stretch; }
+.tlane-col::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid #2c2624;
+  pointer-events: none;
+}
+.tlane-bar { position: absolute; left: 2px; right: 2px; min-height: 2px; }
+.tlane-bar.accent { background: var(--accent); }
+.tlane-bar.normal { background: var(--normal); }
+.tlane-bar.ghost { background: var(--ghost); }
+.tlane-bar .lane-val.below { top: auto; bottom: -14px; }
+.tlane-dot { position: absolute; left: 30%; right: 30%; top: calc(50% - 2px); height: 4px; }
+.tlane-dot.accent { background: var(--accent); }
+.tlane-dot.normal { background: var(--normal); }
+.tlane-dot.ghost { background: var(--ghost); }
+.tlane-human {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  height: 0;
+  border-top: 2px dotted var(--fg-strong);
+  opacity: 0.55;
+  pointer-events: none;
+}

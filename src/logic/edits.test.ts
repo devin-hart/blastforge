@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { remapPattern, setCell, subdivisionFor } from './edits';
+import { maxNudge, remapPattern, setCell, setNudge, subdivisionFor } from './edits';
 import { createProject, hitsAt, nextCycleVelocity, VELOCITY } from './project';
 
 const base = () => {
@@ -42,6 +42,33 @@ describe('setCell', () => {
   it('rejects out-of-range steps', () => {
     const { p, pid } = base();
     expect(() => setCell(p, pid, 'kick', 16, 100)).toThrow(/out of range/);
+  });
+});
+
+describe('setNudge', () => {
+  it('moves a hit early/late within half a step and leaves empty cells alone', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'kick', 2, 100);
+    expect(maxNudge(p.patterns[0])).toBe(60);
+    expect(hitsAt(setNudge(p, pid, 'kick', 2, -17).patterns[0], 'kick', 2)[0].microTimingOffset).toBe(-17);
+    expect(hitsAt(setNudge(p, pid, 'kick', 2, 500).patterns[0], 'kick', 2)[0].microTimingOffset).toBe(60);
+    expect(setNudge(p, pid, 'kick', 3, 10)).toBe(p);
+    expect(() => setNudge(p, pid, 'kick', 99, 10)).toThrow(/out of range/);
+  });
+
+  it('moves a flam grace note with its main hit', () => {
+    let p = createProject();
+    const pid = p.patterns[0].id;
+    p = setCell(p, pid, 'snare', 4, 120);
+    const pat = p.patterns[0];
+    p = { ...p, patterns: [{ ...pat, hits: [...pat.hits, { id: 'g', trackId: 'snare', stepIndex: 4, velocity: 60, microTimingOffset: -20 }] }] };
+    const offs = hitsAt(setNudge(p, pid, 'snare', 4, 8).patterns[0], 'snare', 4).map((h) => h.microTimingOffset).sort((a, b) => a - b);
+    expect(offs).toEqual([-12, 8]);
+    // a drag sets the cell many times: the main hit stays the anchor, so it doesn't run away
+    let q = p;
+    for (const t of [26, 30, 34, 20]) q = setNudge(q, pid, 'snare', 4, t);
+    expect(hitsAt(q.patterns[0], 'snare', 4).map((h) => h.microTimingOffset).sort((a, b) => a - b)).toEqual([0, 20]);
   });
 });
 

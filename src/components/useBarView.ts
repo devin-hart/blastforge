@@ -1,6 +1,8 @@
 import { useRef, useState } from 'preact/hooks';
-import type { Pattern, Project } from '../types/sequencer';
+import type { HumanizeParams, Pattern, Project } from '../types/sequencer';
 import { findPattern } from '../logic/project';
+import { effectiveTempo } from '../logic/render';
+import { paramsFor } from '../logic/humanizer';
 
 export type ViewBars = 1 | 2 | 4;
 export const VIEW_BAR_OPTIONS: ViewBars[] = [1, 2, 4];
@@ -12,6 +14,10 @@ export interface Segment {
   pattern: Pattern;
   repeats: number;
   placeholder: boolean;
+  /** Tempo the bar plays at (ms labels in the timing lane). */
+  bpm: number;
+  /** Humanize settings in force for this bar, or null. */
+  humanize: HumanizeParams | null;
 }
 
 function stored(): ViewBars {
@@ -37,8 +43,11 @@ export function useBarView(project: Project, selected: number) {
   const segments: Segment[] = Array.from({ length: viewBars }, (_, i) => {
     const slotIndex = start + i;
     const slot = project.arrangement[slotIndex];
-    if (slot) return { slotIndex, pattern: findPattern(project, slot.patternId), repeats: slot.repeats, placeholder: false };
-    return { slotIndex, pattern: placeholderPattern(last, slotIndex), repeats: 1, placeholder: true };
+    if (slot) {
+      const pattern = findPattern(project, slot.patternId);
+      return { slotIndex, pattern, repeats: slot.repeats, placeholder: false, bpm: effectiveTempo(project, slotIndex), humanize: paramsFor(project, pattern) };
+    }
+    return { slotIndex, pattern: placeholderPattern(last, slotIndex), repeats: 1, placeholder: true, bpm: effectiveTempo(project, len - 1), humanize: null };
   });
 
   return {

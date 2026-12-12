@@ -12,6 +12,8 @@ import { useConfirm } from './components/useConfirm';
 import { useProject } from './components/useStore';
 import { useProjectFiles } from './components/useProjectFiles';
 import { VelocityLane } from './components/VelocityLane';
+import { TimingLane } from './components/TimingLane';
+import type { LaneMode } from './components/LaneModeToggle';
 import { useBarView } from './components/useBarView';
 import { ViewBarsPicker } from './components/ViewBarsPicker';
 import { useGridEdits } from './components/useGridEdits';
@@ -134,7 +136,8 @@ export function App() {
   };
 
   // Click-to-hear: the first cell of a grid click/drag plays at its new velocity; the velocity lane plays on release.
-  const { selectSlot, onSetCell, onLaneGestureEnd } = useGridEdits({ store, run, audition, setSelected });
+  const [laneMode, setLaneMode] = useState<LaneMode>('velocity');
+  const { selectSlot, onSetCell, onSetNudge, onLaneGestureEnd } = useGridEdits({ store, run, audition, setSelected });
 
   const closeMenu = useCallback(() => setMenu(null), []);
   const focused = project.tracks.find((t) => t.id === focusTrack) ?? project.tracks[0];
@@ -233,7 +236,11 @@ export function App() {
           onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
           onFirstInteraction={unlock}
         />
-        <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} />
+        {laneMode === 'velocity' ? (
+          <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} mode={laneMode} onMode={setLaneMode} />
+        ) : (
+          <TimingLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetNudge={onSetNudge} onGestureEnd={() => store.endGroup()} mode={laneMode} onMode={setLaneMode} />
+        )}
         <p class="hint">
           New here? See <a href="#how-it-works">[how it works]</a> below.
         </p>

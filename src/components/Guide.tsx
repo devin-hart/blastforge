@@ -41,8 +41,9 @@ export function Guide() {
         </section>
 
         <section>
-          <h3>How hard each hit is</h3>
+          <h3>How hard, and exactly when</h3>
           <p>Click a drum's name to show its row in the bar strip under the grid. Drag the bars up or down to make hits louder or softer; you'll hear the result when you let go.</p>
+          <p>Switch the strip to <strong>[timing]</strong> to push hits slightly late (drag up) or early (drag down), up to half a step. Right-click a bar to put it back on the beat. With humanize on, dotted marks show where it moves each hit.</p>
           <p>Right-click a drum's name to fill the row quickly: every step, every other step, quarter notes, or clear it.</p>
         </section>
 

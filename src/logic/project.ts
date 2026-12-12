@@ -93,11 +93,14 @@ export function hitsAt(p: Pattern, trackId: string, step: number): Hit[] {
   return p.hits.filter((h) => h.trackId === trackId && h.stepIndex === step);
 }
 
-/** Primary hit of a (possibly stacked) cell: the one closest to the grid line. */
+/**
+ * Primary hit of a (possibly stacked) cell: the loudest, then the one closest to the grid line. Loudest
+ * first so a flam's main hit stays primary even after the whole cell is nudged early or late.
+ */
 export function primaryHit(hits: Hit[]): Hit | undefined {
   let best: Hit | undefined;
   for (const h of hits) {
-    if (!best || Math.abs(h.microTimingOffset) < Math.abs(best.microTimingOffset)) best = h;
+    if (!best || h.velocity > best.velocity || (h.velocity === best.velocity && Math.abs(h.microTimingOffset) < Math.abs(best.microTimingOffset))) best = h;
   }
   return best;
 }

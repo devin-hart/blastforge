@@ -4,6 +4,7 @@ import { clampVelocity, hitsAt, primaryHit, stepCountOf } from '../logic/project
 import { stepsPerBeat } from '../logic/timing';
 import { gridColumns, tierClass } from './StepGrid';
 import type { Segment } from './useBarView';
+import { LaneModeToggle, type LaneMode } from './LaneModeToggle';
 
 interface Props {
   segments: Segment[];
@@ -12,12 +13,14 @@ interface Props {
   onSelectSlot: (slotIndex: number) => void;
   onSetCell: (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => void;
   onGestureEnd: () => void;
+  mode: LaneMode;
+  onMode: (m: LaneMode) => void;
 }
 
 let laneGesture = 0;
 
 /** Drag bars to set any velocity 1–127 on existing hits of the focused track, across the shown bars. */
-export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSetCell, onGestureEnd }: Props) {
+export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSetCell, onGestureEnd, mode, onMode }: Props) {
   const group = useRef<string | null>(null);
   const cb = useRef({ onSetCell, onGestureEnd, segments, track });
   cb.current = { onSetCell, onGestureEnd, segments, track };
@@ -75,7 +78,8 @@ export function VelocityLane({ segments, track, selectedSlot, onSelectSlot, onSe
       <div class="lane" style={{ gridTemplateColumns: gridColumns(segments) }}>
         <div class="lane-label">
           <span class="lane-title">{track.name}</span>
-          <span class="lane-hint">velocity</span>
+          <span class="lane-hint">how hard</span>
+          <LaneModeToggle mode={mode} onMode={onMode} />
         </div>
         {segments.map((segment, si) => {
           const steps = stepCountOf(segment.pattern);

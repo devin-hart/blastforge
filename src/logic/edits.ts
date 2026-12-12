@@ -54,6 +54,29 @@ export function setCell(
   });
 }
 
+/** Furthest a hit may sit from its grid line (ticks): half a step, so it never reaches the next step. */
+export function maxNudge(pattern: Pattern): number {
+  return Math.floor(TICKS_PER_STEP[pattern.subdivision] / 2);
+}
+
+/**
+ * Set how early (negative) or late (positive) a cell's hit sits, in ticks. Other hits stacked on the cell
+ * (flam grace notes) move by the same amount, so their spacing stays exact. No-op on an empty cell.
+ */
+export function setNudge(project: Project, patternId: string, trackId: string, step: number, ticks: number): Project {
+  return updatePattern(project, patternId, (p) => {
+    if (step < 0 || step >= stepCountOf(p)) throw new Error(`setNudge: step ${step} out of range`);
+    if (!Number.isFinite(ticks)) throw new Error(`setNudge: bad offset ${ticks}`);
+    const cell = hitsAt(p, trackId, step);
+    const primary = primaryHit(cell);
+    if (!primary) return p;
+    const limit = maxNudge(p);
+    const delta = Math.max(-limit, Math.min(limit, Math.round(ticks))) - primary.microTimingOffset;
+    if (delta === 0) return p;
+    return { ...p, hits: p.hits.map((h) => (cell.includes(h) ? { ...h, microTimingOffset: h.microTimingOffset + delta } : h)) };
+  });
+}
+
 export interface RemapResult {
   project: Project;
   /** Hits that no longer sit exactly on a grid line (kept via microTimingOffset). */
