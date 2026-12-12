@@ -31,7 +31,9 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
 
   useEffect(() => {
     const isSpace = (e: KeyboardEvent) => e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey;
+    const inModal = (t: EventTarget | null) => t instanceof Element && t.closest('[aria-modal="true"]') !== null;
     const down = (e: KeyboardEvent) => {
+      if (inModal(e.target)) return; // dialogs own the keyboard
       const h = ref.current;
       if (isSpace(e)) {
         if (spaceBelongsTo(e.target)) return;
@@ -59,7 +61,7 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
     };
     // Swallow Space keyup so a focused button isn't also clicked.
     const up = (e: KeyboardEvent) => {
-      if (isSpace(e) && !spaceBelongsTo(e.target)) e.preventDefault();
+      if (isSpace(e) && !spaceBelongsTo(e.target) && !inModal(e.target)) e.preventDefault();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

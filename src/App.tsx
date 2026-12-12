@@ -6,6 +6,7 @@ import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
 import { usePlayback } from './components/usePlayback';
 import { useShortcuts } from './components/useShortcuts';
+import { useConfirm } from './components/useConfirm';
 import { useProject } from './components/useStore';
 import { VelocityLane } from './components/VelocityLane';
 import { buildPreset, type Preset } from './data/presets';
@@ -34,6 +35,7 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
+  const [confirm, confirmDialog] = useConfirm();
 
   const loopRef = useRef({ loopBar, selected });
   loopRef.current = { loopBar, selected };
@@ -76,24 +78,41 @@ export function App() {
     },
   });
 
-  const regrid = (ts: TimeSignature, sub: Subdivision) => {
+  const regrid = async (ts: TimeSignature, sub: Subdivision) => {
     try {
       const r = remapPattern(store.get(), pattern.id, ts, sub);
       const warnings: string[] = [];
       if (r.dropped) warnings.push(`${r.dropped} hit(s) fall outside the new bar and will be removed.`);
-      if (r.offGrid) warnings.push(`${r.offGrid} hit(s) don't land on the ${SUBDIVISION_LABELS[sub]} grid; they'll snap to the nearest step and keep their exact timing as a micro-offset.`);
-      if (warnings.length && !window.confirm(`${warnings.join('\n')}\n\nContinue?`)) return;
+      if (r.offGrid) warnings.push(`${r.offGrid} hit(s) don't land on the ${SUBDIVISION_LABELS[sub]} grid. They'll snap to the nearest step and keep their exact timing as a micro-offset.`);
+      if (warnings.length) {
+        const ok = await confirm({
+          title: `Change to ${ts.join('/')} · ${SUBDIVISION_LABELS[sub]}?`,
+          message: warnings.map((w) => <p key={w}>{w}</p>),
+          confirmLabel: 'change grid',
+        });
+        if (!ok) return;
+      }
       store.dispatch(() => r.project);
     } catch (err) {
       fail(err);
     }
   };
 
-  const applyPreset = (preset: Preset) => {
+  const applyPreset = async (preset: Preset) => {
     const shared = project.arrangement.filter((s) => s.patternId === pattern.id).length;
     if (pattern.hits.length > 0) {
-      const where = shared > 1 ? ` (used by ${shared} bars)` : '';
-      if (!window.confirm(`Replace the ${pattern.hits.length} hit(s) in “${pattern.name}”${where} with ${preset.name}?`)) return;
+      const ok = await confirm({
+        title: `Load ${preset.name}?`,
+        message: (
+          <>
+            <p>This replaces the {pattern.hits.length} hit(s) in “{pattern.name}”.</p>
+            {shared > 1 && <p>That pattern is used by {shared} bars. All of them change.</p>}
+            <p>Ctrl+Z undoes it.</p>
+          </>
+        ),
+        confirmLabel: 'replace',
+      });
+      if (!ok) return;
     }
     const content = buildPreset(preset, pattern.subdivision);
     run((p) => {
@@ -192,6 +211,8 @@ export function App() {
           {note && <span class="note"> — {note}</span>}
         </p>
       </section>
+
+      {confirmDialog}
 
       {menu && (
         <RowFillMenu

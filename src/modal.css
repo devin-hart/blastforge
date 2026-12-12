@@ -1,0 +1,51 @@
+/* ---------- Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(7, 6, 6, 0.72);
+  animation: modal-fade 0.12s ease-out;
+}
+.modal {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  background: var(--strip);
+  background-image: var(--grain);
+  border: 1px solid var(--panel-border);
+  border-top: 3px solid var(--link);
+  box-shadow: 0 0 0 1px #070606, 0 18px 60px rgba(0, 0, 0, 0.8), 0 0 80px rgba(94, 26, 34, 0.35);
+  padding: 1.1rem 1.3rem 0.9rem;
+}
+.modal.wide { width: min(620px, 100%); }
+.modal-title {
+  margin: 0 0 0.7rem;
+  font-family: var(--type);
+  font-weight: normal;
+  font-size: 1.25rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--fg-strong);
+}
+.modal-body { color: var(--fg); font-size: 0.95rem; line-height: 1.55; }
+.modal-body p { margin: 0 0 0.6rem; }
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+}
+.modal-footer .link-btn { color: var(--muted); }
+.modal-footer .link-btn:hover, .modal-footer .link-btn:focus-visible { color: var(--fg-strong); }
+.modal-footer .link-btn.primary { color: var(--link); }
+.modal-footer .link-btn.primary:hover, .modal-footer .link-btn.primary:focus-visible { color: var(--fg-strong); }
+.modal-footer .footer-left { margin-right: auto; display: flex; gap: 1.1rem; }
+.link-btn:focus-visible { outline: 1px dashed var(--muted); outline-offset: 3px; }
+@keyframes modal-fade { from { opacity: 0; } to { opacity: 1; } }
