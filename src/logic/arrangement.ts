@@ -14,9 +14,25 @@ function slotAt(project: Project, index: number): Slot {
   return s;
 }
 
+/** Arrangement edits never delete patterns: one no bar plays stays in the library as "unused". */
 function withArrangement(project: Project, arrangement: Slot[]): Project {
-  const used = new Set(arrangement.map((s) => s.patternId));
-  return { ...project, arrangement, patterns: project.patterns.filter((p) => used.has(p.id)) };
+  return { ...project, arrangement };
+}
+
+export function patternUses(project: Project, patternId: string): number {
+  return project.arrangement.filter((s) => s.patternId === patternId).length;
+}
+
+export function unusedPatterns(project: Project): Pattern[] {
+  const used = new Set(project.arrangement.map((s) => s.patternId));
+  return project.patterns.filter((p) => !used.has(p.id));
+}
+
+/** Explicit cleanup ([remove unused]). */
+export function removeUnusedPatterns(project: Project): Project {
+  const unused = new Set(unusedPatterns(project).map((p) => p.id));
+  if (unused.size === 0) return project;
+  return { ...project, patterns: project.patterns.filter((p) => !unused.has(p.id)) };
 }
 
 /** Deep copy with fresh pattern + hit ids. */

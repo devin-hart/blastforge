@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildPreset, PRESETS } from '../data/presets';
 import { exportMidi } from '../midi/exporter';
 import { importMidi } from '../midi/importer';
-import { addSlot, replacePatternContent, setSlotRepeats, setSlotTempo } from './arrangement';
+import { addSlot, replacePatternContent, setSlotPattern, setSlotRepeats, setSlotTempo } from './arrangement';
 import { remapPattern, setHumanize, toggleMute } from './edits';
 import { defaultHumanize } from './humanizer';
 import { createProject } from './project';
@@ -59,6 +59,15 @@ describe('share links', () => {
     const c = toCompact(imported);
     expect(Array.isArray(c.k) && c.k[c.k.length - 1]).toEqual(['note-99', 'Note 99', 99, '']);
     expect(shape(await decodeShare(await encodeShare(imported)))).toEqual(shape(imported));
+  });
+
+  it('leaves unused patterns out of links', async () => {
+    let p = song();
+    p = setSlotPattern(p, 1, p.arrangement[0].patternId); // bar 2's own pattern becomes unused
+    expect(p.patterns).toHaveLength(3);
+    const back = await decodeShare(await encodeShare(p));
+    expect(back.patterns).toHaveLength(2);
+    expect(notesOf(exportMidi(back))).toEqual(notesOf(exportMidi(p)));
   });
 
   it('is much shorter than the raw project', async () => {

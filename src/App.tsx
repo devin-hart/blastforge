@@ -14,7 +14,7 @@ import { useProjectFiles } from './components/useProjectFiles';
 import { VelocityLane } from './components/VelocityLane';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
-  renamePattern, setSlotPattern, setSlotRepeats, setSlotTempo, type FillMode,
+  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode,
 } from './logic/arrangement';
 import { remapPattern, setCell, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
@@ -194,6 +194,18 @@ export function App() {
         onTempo={(bpm) => run((p) => setSlotTempo(p, selected, bpm))}
         onPattern={(id) => run((p) => setSlotPattern(p, selected, id))}
         onRename={(name) => run((p) => renamePattern(p, pattern.id, name))}
+        onRemoveUnused={async () => {
+          const unused = unusedPatterns(store.get());
+          const names = unused.map((x) => `“${x.name}”`).join(', ');
+          const one = unused.length === 1;
+          if (await confirm({
+            title: one ? 'Remove unused pattern?' : `Remove ${unused.length} unused patterns?`,
+            message: <><p>No bar plays {names}. {one ? 'It' : 'They'} will be deleted.</p><p>Ctrl+Z undoes it.</p></>,
+            confirmLabel: 'remove',
+          })) {
+            run(removeUnusedPatterns);
+          }
+        }}
       />
 
       <PresetSection project={project} pattern={pattern} run={run} confirm={confirm} flash={flash} fail={fail} />

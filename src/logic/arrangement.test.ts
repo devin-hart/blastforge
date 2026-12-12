@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addSlot, deleteSlot, duplicateSlot, fillRow, fillSteps, moveSlot, renamePattern,
-  setSlotPattern, setSlotRepeats, setSlotTempo,
+  addSlot, deleteSlot, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
+  setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo,
 } from './arrangement';
 import { remapPattern, setCell } from './edits';
 import { createProject, findPattern } from './project';
@@ -49,16 +49,31 @@ describe('slots', () => {
     p = setSlotTempo(p, 0, null);
     expect(p.arrangement[0].tempo).toBeNull();
     p = deleteSlot(p, 0);
-    expect(p.patterns).toHaveLength(1);
+    expect(p.arrangement).toHaveLength(1);
+    expect(p.patterns).toHaveLength(2); // the deleted bar's pattern stays as unused
+    expect(unusedPatterns(p)).toHaveLength(1);
     expect(() => deleteSlot(p, 0)).toThrow(/only bar/);
   });
 
-  it('links slots to a shared pattern and drops orphans', () => {
+  it('links slots to a shared pattern without deleting the old one', () => {
     let p = addSlot(createProject(), 0);
     const first = p.arrangement[0].patternId;
+    const second = p.arrangement[1].patternId;
     p = setSlotPattern(p, 1, first);
     expect(p.arrangement[1].patternId).toBe(first);
-    expect(p.patterns).toHaveLength(1);
+    expect(patternUses(p, first)).toBe(2);
+    expect(unusedPatterns(p).map((x) => x.id)).toEqual([second]);
+    // switching back is possible because the pattern is still there
+    p = setSlotPattern(p, 1, second);
+    expect(unusedPatterns(p)).toEqual([]);
+  });
+
+  it('removes unused patterns only when asked', () => {
+    let p = addSlot(createProject(), 0);
+    p = setSlotPattern(p, 1, p.arrangement[0].patternId);
+    const cleaned = removeUnusedPatterns(p);
+    expect(cleaned.patterns).toHaveLength(1);
+    expect(removeUnusedPatterns(cleaned)).toBe(cleaned);
   });
 
   it('renames, ignoring blank names', () => {

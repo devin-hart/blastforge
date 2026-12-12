@@ -5,6 +5,7 @@
  */
 import { defaultTracks, GM_MAP } from '../data/drumMaps';
 import type { HumanizeParams, Pattern, Project, Slot, Subdivision, Track } from '../types/sequencer';
+import { removeUnusedPatterns } from './arrangement';
 import { newId, SCHEMA_VERSION, validateProject } from './project';
 
 export const SHARE_VERSION = 1;
@@ -39,7 +40,8 @@ const unpackHumanize = (h: CompactHumanize | 0): HumanizeParams | null =>
     seed: h[0], velocityVariance: h[1], protectAccents: h[2] === 1, timingDrift: h[3], bias: h[4], flamGuard: h[5] === 1, lockRepeats: h[6] === 1,
   };
 
-export function toCompact(project: Project): Compact {
+export function toCompact(full: Project): Compact {
+  const project = removeUnusedPatterns(full); // unused patterns play nowhere: keep links short
   const defaults = defaultTracks();
   const sameAsDefault = (t: Track, i: number) => {
     const d = defaults.findIndex((x) => x.id === t.id);
