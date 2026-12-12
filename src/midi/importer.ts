@@ -19,7 +19,7 @@ export interface ImportResult {
 interface RawNote { tick: number; midi: number; velocity: number }
 interface Bar { start: number; ts: TimeSignature; length: number }
 
-/** Grids tried coarse → fine; a bar takes the coarsest one whose residuals all stay within ⅛ step. */
+/** Grids tried coarse → fine; a bar takes the coarsest one whose residuals all stay within ¼ step (the humanizer's drift cap), so humanized exports re-import on their own grid. */
 const GRID_ORDER: Subdivision[] = ['16', '16T', '32', '32T', '8'];
 
 export function chooseSubdivision(ts: TimeSignature, offsets: number[]): Subdivision {
@@ -29,7 +29,7 @@ export function chooseSubdivision(ts: TimeSignature, offsets: number[]): Subdivi
     const tps = TICKS_PER_STEP[s];
     return offsets.reduce((m, t) => Math.max(m, Math.abs(t - Math.round(t / tps) * tps)), 0);
   };
-  const fit = valid.find((s) => maxResidual(s) <= TICKS_PER_STEP[s] / 8);
+  const fit = valid.find((s) => maxResidual(s) <= TICKS_PER_STEP[s] / 4);
   if (fit) return fit;
   return valid.reduce((best, s) => (maxResidual(s) < maxResidual(best) ? s : best));
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { HumanizeParams } from '../types/sequencer';
 import { addSlot, setSlotRepeats } from './arrangement';
 import { remapPattern, setCell, setHumanize } from './edits';
-import { clippedGaussian, defaultHumanize, driftLimit, humanizeHit } from './humanizer';
+import { clippedGaussian, defaultHumanize, driftLimit, humanizeHit, msToTicks } from './humanizer';
 import { createProject, findPattern } from './project';
 import { renderProject } from './render';
 
@@ -39,23 +39,28 @@ describe('clippedGaussian', () => {
 describe('humanizeHit', () => {
   const pattern = () => createProject().patterns[0];
 
-  it('caps drift at 1/8 step', () => {
+  it('sets drift in ms (same feel at any tempo), capped at 1/4 step', () => {
     const p16 = pattern();
     const p32 = { ...p16, subdivision: '32' as const };
     const p32t = { ...p16, subdivision: '32T' as const };
-    expect(driftLimit(P({ timingDrift: 15 }), p16)).toBe(15);
-    expect(driftLimit(P({ timingDrift: 15 }), p32)).toBe(7);
-    expect(driftLimit(P({ timingDrift: 15 }), p32t)).toBe(5);
-    expect(driftLimit(P({ timingDrift: 3 }), p32)).toBe(3);
+    // 125 BPM: 1 ms = 1 tick
+    expect(msToTicks(1, 125)).toBe(1);
+    expect(driftLimit(P({ timingDrift: 15 }), p16, 125)).toBe(15);
+    expect(driftLimit(P({ timingDrift: 15 }), p32, 125)).toBe(15);
+    expect(driftLimit(P({ timingDrift: 15 }), p32t, 125)).toBe(10); // ¼ of 40 ticks
+    // 250 BPM: 15 ms = 30 ticks; 16th cap is 30, 32nd cap 15
+    expect(driftLimit(P({ timingDrift: 15 }), p16, 250)).toBe(30);
+    expect(driftLimit(P({ timingDrift: 15 }), p32, 250)).toBe(15);
+    expect(driftLimit(P({ timingDrift: 3 }), p32, 250)).toBe(6);
   });
 
   it('keeps offsets within limits (plus bias)', () => {
     const pat = { ...pattern(), subdivision: '32' as const };
-    const params = P({ timingDrift: 15, velocityVariance: 25, bias: -4, flamGuard: false });
+    const params = P({ timingDrift: 15, velocityVariance: 25, bias: -4, flamGuard: false }); // at 125 BPM: ticks = ms
     for (let i = 0; i < 500; i++) {
-      const o = humanizeHit(params, pat, { id: `h${i}`, trackId: 'kick', stepIndex: i % 32, velocity: 90, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0 });
-      expect(o.tick - params.bias).toBeGreaterThanOrEqual(-7);
-      expect(o.tick - params.bias).toBeLessThanOrEqual(7);
+      const o = humanizeHit(params, pat, { id: `h${i}`, trackId: 'kick', stepIndex: i % 32, velocity: 90, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0, bpm: 125 });
+      expect(o.tick - params.bias).toBeGreaterThanOrEqual(-15);
+      expect(o.tick - params.bias).toBeLessThanOrEqual(15);
       expect(Math.abs(o.velocity)).toBeLessThanOrEqual(25);
     }
   });
@@ -63,7 +68,7 @@ describe('humanizeHit', () => {
   it('protects accents to ±3', () => {
     const params = P({ velocityVariance: 25 });
     for (let i = 0; i < 300; i++) {
-      const o = humanizeHit(params, pattern(), { id: `a${i}`, trackId: 'snare', stepIndex: 0, velocity: 122, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0 });
+      const o = humanizeHit(params, pattern(), { id: `a${i}`, trackId: 'snare', stepIndex: 0, velocity: 122, microTimingOffset: 0 }, { slotIndex: i, repeatIndex: 0, bpm: 125 });
       expect(Math.abs(o.velocity)).toBeLessThanOrEqual(3);
     }
   });
@@ -82,7 +87,7 @@ describe('humanized render', () => {
     expect(renderProject(reroll).notes.map((n) => [n.tick, n.velocity])).not.toEqual(a);
   });
 
-  it('flam guard keeps same-step hits within 2 ticks', () => {
+  it('flam guard keeps same-step hits within 8 ms, but not locked together', () => {
     const { p } = blast('32');
     const h = setHumanize(p, { kind: 'song' }, P({ timingDrift: 15, flamGuard: true }));
     const byStep = new Map<string, number[]>();
@@ -90,7 +95,10 @@ describe('humanized render', () => {
       const k = `${n.repeatIndex}:${n.stepIndex}`;
       byStep.set(k, [...(byStep.get(k) ?? []), n.tick]);
     }
-    for (const ticks of byStep.values()) expect(Math.max(...ticks) - Math.min(...ticks)).toBeLessThanOrEqual(2);
+    const maxSpread = 2 * msToTicks(4, h.tempo);
+    const spreads = [...byStep.values()].map((ticks) => Math.max(...ticks) - Math.min(...ticks));
+    for (const s of spreads) expect(s).toBeLessThanOrEqual(maxSpread);
+    expect(Math.max(...spreads)).toBeGreaterThan(2); // drums actually drift apart a little
   });
 
   it('flam guard preserves deliberate flam spacing', () => {

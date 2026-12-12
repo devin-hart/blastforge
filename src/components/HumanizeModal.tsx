@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { HumanizeParams, Pattern, Project } from '../types/sequencer';
 import { getHumanize, setHumanize, type HumanizeScope } from '../logic/edits';
 import type { Store } from '../logic/history';
-import { defaultHumanize, driftLimit, HUMANIZE_LIMITS, newSeed } from '../logic/humanizer';
+import { defaultHumanize, driftCapTicks, HUMANIZE_LIMITS, newSeed } from '../logic/humanizer';
 import { SUBDIVISION_LABELS, secondsPerTick } from '../logic/timing';
 import { Modal } from './Modal';
 
@@ -65,8 +65,8 @@ export function HumanizeModal({ store, project, pattern, playing, onTogglePlay, 
     untouched.current.delete(scopeKind);
     write({ ...params, [key]: value });
   };
-  const cap = driftLimit({ ...params, timingDrift: HUMANIZE_LIMITS.timingDrift }, pattern);
-  const ms = (ticks: number) => (ticks * secondsPerTick(project.tempo) * 1000).toFixed(1);
+  // Drift can't exceed ¼ of a step: at fast tempos on fine grids that's less than the slider allows.
+  const capMs = Math.floor(driftCapTicks(pattern) * secondsPerTick(project.tempo) * 1000);
   const num = (e: Event) => Number((e.target as HTMLInputElement).value);
   const shared = project.arrangement.filter((s) => s.patternId === pattern.id).length;
 
@@ -112,17 +112,17 @@ export function HumanizeModal({ store, project, pattern, playing, onTogglePlay, 
         <label for="hz-drift">Timing drift</label>
         <input id="hz-drift" type="range" min={0} max={HUMANIZE_LIMITS.timingDrift} value={params.timingDrift}
           onInput={(e) => set('timingDrift', num(e))} />
-        <span class="hz-val">±{Math.min(params.timingDrift, cap)} ticks · {ms(Math.min(params.timingDrift, cap))} ms</span>
+        <span class="hz-val">up to ±{Math.min(params.timingDrift, capMs)} ms</span>
 
         <label for="hz-bias">Push / pull</label>
         <input id="hz-bias" type="range" min={-HUMANIZE_LIMITS.bias} max={HUMANIZE_LIMITS.bias} value={params.bias}
           onInput={(e) => set('bias', num(e))} />
         <span class="hz-val">
-          {params.bias === 0 ? 'on the grid' : `${params.bias < 0 ? 'ahead' : 'behind'} ${Math.abs(params.bias)} ticks · ${ms(Math.abs(params.bias))} ms`}
+          {params.bias === 0 ? 'on the grid' : `${params.bias < 0 ? 'ahead' : 'behind'} ${Math.abs(params.bias)} ms`}
         </span>
       </div>
-      {params.timingDrift > cap && (
-        <p class="hz-note">Drift is capped at {cap} ticks on the {SUBDIVISION_LABELS[pattern.subdivision]} grid (⅛ of a step).</p>
+      {params.timingDrift > capMs && (
+        <p class="hz-note">Drift is capped at {capMs} ms on the {SUBDIVISION_LABELS[pattern.subdivision]} grid at {project.tempo} BPM (¼ of a step).</p>
       )}
 
       <div class="hz-checks">
@@ -132,7 +132,7 @@ export function HumanizeModal({ store, project, pattern, playing, onTogglePlay, 
         </label>
         <label class="check">
           <input type="checkbox" checked={params.flamGuard} onChange={(e) => set('flamGuard', (e.target as HTMLInputElement).checked)} />
-          <span>flam guard (hits on the same step stay together)</span>
+          <span>flam guard (hits on the same step stay within 8 ms of each other)</span>
         </label>
         <label class="check">
           <input type="checkbox" checked={params.lockRepeats} onChange={(e) => set('lockRepeats', (e.target as HTMLInputElement).checked)} />

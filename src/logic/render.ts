@@ -95,6 +95,7 @@ export function renderProject(project: Project, opts: RenderOptions = {}): Rende
     const pattern = findPattern(project, slot.patternId);
     const tps = TICKS_PER_STEP[pattern.subdivision];
     const humanize = paramsFor(project, pattern);
+    const bpm = effectiveTempo(project, slotIndex);
     const bar = stepCountOf(pattern) * tps;
     // In a range, the first slot's tempo is already in tempos[0] (effectiveTempo).
     if (slot.tempo !== null && (!range || slotIndex > range[0])) {
@@ -109,7 +110,7 @@ export function renderProject(project: Project, opts: RenderOptions = {}): Rende
         if (!track) throw new Error(`renderProject: hit ${hit.id} references unknown track ${hit.trackId}`);
         if (opts.audibleOnly && !isAudible(track, project.tracks)) continue;
         if (opts.excludeMuted && track.mute) continue;
-        const h = humanize ? humanizeHit(humanize, pattern, hit, { slotIndex, repeatIndex: r }) : { tick: 0, velocity: 0 };
+        const h = humanize ? humanizeHit(humanize, pattern, hit, { slotIndex, repeatIndex: r, bpm }) : { tick: 0, velocity: 0 };
         raw.push({
           tick: barStart + hit.stepIndex * tps + hit.microTimingOffset + h.tick,
           trackId: hit.trackId,
