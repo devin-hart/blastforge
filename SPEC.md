@@ -144,7 +144,8 @@ Offsets are **not stored per hit**. They are computed at playback/export from hu
 - Negative ticks clamped to 0 (only possible at song start).
 
 ### 7.1 Paste into REAPER
-- `[copy for Reaper]` (+ `[?]` setup dialog) copies `src/midi/clipboard.ts` text; honours "exclude muted". Blocked clipboard → copy dialog with the text selected.
+- **Verified by the user (2026-12-12)** in REAPER under Wine 9 on Linux with SWS 2.14.0.7: copy → run script → item inserted.
+- `[copy for Reaper]` (setup steps in the How it works guide) copies `src/midi/clipboard.ts` text; honours "exclude muted". Blocked clipboard → copy dialog with the text selected.
 - Script `public/reaper/BlastForge_paste.lua` (served at `/reaper/BlastForge_paste.lua`): requires SWS; message boxes for no SWS, no selected track, not a BlastForge clip, newer clip version, damaged clip, insert failure (file path given).
 
 ## 8. MIDI Import
