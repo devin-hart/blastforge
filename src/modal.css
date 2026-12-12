@@ -87,7 +87,6 @@
   color: var(--fg);
   text-transform: lowercase;
 }
-.file-actions { display: inline-flex; gap: 0.5rem; }
 .user-preset { display: inline-flex; align-items: baseline; }
 .preset-delete { padding: 0 0.25rem; opacity: 0.55; }
 .preset-delete:hover, .preset-delete:focus-visible { opacity: 1; }
@@ -106,6 +105,36 @@
   word-break: break-all;
 }
 .share-url:focus { outline: 1px solid var(--link); }
-.reaper-actions { display: inline-flex; gap: 0.25rem; align-items: baseline; }
-.help-btn { opacity: 0.75; }
 .help-steps { margin: 0.25rem 0 0.75rem 1.25rem; padding: 0; line-height: 1.6; }
+
+/* ---------- Guide ---------- */
+.guide { font-size: 0.95rem; line-height: 1.55; }
+.guide-summary {
+  cursor: pointer;
+  font-family: var(--type);
+  font-size: 1.15rem;
+  color: var(--fg-strong);
+  list-style: none;
+}
+.guide-summary::-webkit-details-marker { display: none; }
+.guide-toggle { font-size: 0.9rem; color: var(--link); margin-left: 0.6rem; }
+.guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 0.4rem 2rem;
+  margin-top: 0.6rem;
+}
+.guide h3 {
+  font-family: var(--type);
+  font-weight: normal;
+  color: var(--link);
+  font-size: 1rem;
+  margin: 0.8rem 0 0.3rem;
+}
+.guide p, .guide ol { margin: 0 0 0.5rem; }
+.guide ol { padding-left: 1.2rem; }
+.guide strong { color: var(--fg-strong); font-weight: normal; font-family: var(--type); }
+.guide .keys { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0 0 0.4rem; }
+.guide .keys dt { font-family: var(--mono); color: var(--fg-strong); }
+.guide .keys dd { margin: 0; }
+.guide-small { color: var(--muted); font-size: 0.85rem; }

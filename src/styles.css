@@ -82,19 +82,26 @@ a:hover { color: var(--fg-strong); }
 }
 
 /* ---------- Transport ---------- */
-.transport {
+.transport { font-family: var(--type); }
+.transport-row, .file-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
+.tempo-group { display: flex; align-items: center; gap: 0.6rem; }
+.transport-files {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.9rem 1.2rem;
-  font-family: var(--type);
+  gap: 0.6rem 2.5rem;
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
 }
-.transport .spacer { flex: 1; }
+.file-group { gap: 0.4rem 0.9rem; }
+.file-group .section-title { margin-right: 0.2rem; }
+.file-group .link-btn { font-size: 0.95rem; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: progress; opacity: 0.6; }
 
 .play, .link-btn {
+  white-space: nowrap;
   background: none;
   border: none;
   padding: 0.2rem 0;

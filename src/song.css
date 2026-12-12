@@ -42,7 +42,9 @@
 
 .slot-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-family: var(--type); }
 .slot-detail .spacer { flex: 1; }
-.slot-detail .link-btn { font-size: 0.95rem; }
+.slot-detail .row-break { flex-basis: 100%; height: 0; }
+.slot-detail .this-bar { margin-right: 0.2rem; }
+.slot-detail .link-btn { font-size: 0.95rem; white-space: nowrap; }
 .slot-detail .link-btn:disabled { color: var(--muted); opacity: 0.4; cursor: default; }
 .field input.name-input { width: 13em; font-family: var(--type); }
 
@@ -75,4 +77,4 @@
 .row-menu button:hover, .row-menu button:focus { background: rgba(196, 67, 79, 0.2); color: var(--fg-strong); outline: none; }
 
 .note { color: var(--fg); }
-.slot-actions { display: flex; gap: 0.8rem; flex-wrap: nowrap; }
+.slot-actions { display: flex; gap: 0.2rem 0.8rem; flex-wrap: wrap; }

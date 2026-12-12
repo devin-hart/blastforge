@@ -1,15 +1,18 @@
-import type { Project } from '../types/sequencer';
+import type { Project, Subdivision, TimeSignature } from '../types/sequencer';
 import { MAX_REPEATS, patternUses, unusedPatterns } from '../logic/arrangement';
 import { findPattern } from '../logic/project';
 import { effectiveTempo, renderProject } from '../logic/render';
+import { SUBDIVISION_LABELS, validSubdivisions } from '../logic/timing';
+
+export const TIME_SIGNATURES: TimeSignature[] = [
+  [4, 4], [3, 4], [5, 4], [6, 8], [7, 8], [9, 8], [12, 8], [5, 8], [7, 4],
+];
 
 interface Props {
   project: Project;
   selected: number;
   playingSlot: number | null;
-  loopBar: boolean;
   onSelect: (index: number) => void;
-  onLoopBar: (loop: boolean) => void;
   onAdd: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -19,6 +22,8 @@ interface Props {
   onPattern: (patternId: string) => void;
   onRename: (name: string) => void;
   onRemoveUnused: () => void;
+  onTimeSignature: (ts: TimeSignature) => void;
+  onSubdivision: (sub: Subdivision) => void;
 }
 
 function formatTime(seconds: number): string {
@@ -42,14 +47,6 @@ export function BarTimeline(props: Props) {
     <div class="timeline dh-card">
       <div class="timeline-head">
         <span class="section-title">Song</span>
-        <div class="mode-toggle" role="group" aria-label="Playback mode">
-          <button type="button" class={`link-btn ${props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(true)} aria-pressed={props.loopBar}>
-            [loop bar]
-          </button>
-          <button type="button" class={`link-btn ${!props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(false)} aria-pressed={!props.loopBar}>
-            [play song]
-          </button>
-        </div>
         <span class="song-stats">{totalBars} bar{totalBars === 1 ? '' : 's'} · {formatTime(totalSeconds)}</span>
       </div>
 
@@ -79,6 +76,7 @@ export function BarTimeline(props: Props) {
       </div>
 
       <div class="slot-detail">
+        <span class="section-title this-bar">This bar</span>
         <label class="field" title={uses(pattern.id) > 1 ? `Renames the pattern on all ${uses(pattern.id)} bars that play it` : 'Name of the pattern this bar plays'}>
           <span>Pattern name</span>
           <input
@@ -107,21 +105,34 @@ export function BarTimeline(props: Props) {
             </select>
           </label>
         )}
-        {unused.length > 0 && (
-          <button
-            type="button"
-            class="link-btn"
-            onClick={props.onRemoveUnused}
-            title={`Delete patterns no bar plays: ${unused.map((p) => p.name).join(', ')}`}
+        <label class="field" title="Beats per bar. Changing it can move or drop hits; you'll be asked first.">
+          <span>Meter</span>
+          <select
+            value={pattern.timeSignature.join('/')}
+            onChange={(e) => {
+              const [n, d] = (e.target as HTMLSelectElement).value.split('/').map(Number);
+              props.onTimeSignature([n, d]);
+            }}
           >
-            [remove {unused.length} unused]
-          </button>
-        )}
-        <label class="field">
+            {TIME_SIGNATURES.map((ts) => (
+              <option key={ts.join('/')} value={ts.join('/')}>{ts.join('/')}</option>
+            ))}
+          </select>
+        </label>
+        <label class="field" title="How finely the bar is divided into steps">
+          <span>Grid</span>
+          <select value={pattern.subdivision} onChange={(e) => props.onSubdivision((e.target as HTMLSelectElement).value as Subdivision)}>
+            {validSubdivisions(pattern.timeSignature).map((s) => (
+              <option key={s} value={s}>{SUBDIVISION_LABELS[s]}</option>
+            ))}
+          </select>
+        </label>
+        <div class="row-break" />
+        <label class="field" title="How many times this bar plays in a row">
           <span>Repeat</span>
           <input type="number" min={1} max={MAX_REPEATS} value={slot.repeats} onChange={(e) => props.onRepeats(val(e))} />
         </label>
-        <label class="check">
+        <label class="check" title="Give this bar its own tempo instead of the song BPM">
           <input
             type="checkbox"
             checked={slot.tempo !== null}
@@ -134,6 +145,16 @@ export function BarTimeline(props: Props) {
             <span>BPM</span>
             <input type="number" min={20} max={400} value={slot.tempo} onChange={(e) => props.onTempo(val(e))} />
           </label>
+        )}
+        {unused.length > 0 && (
+          <button
+            type="button"
+            class="link-btn"
+            onClick={props.onRemoveUnused}
+            title={`Delete patterns no bar plays: ${unused.map((p) => p.name).join(', ')}`}
+          >
+            [remove {unused.length} unused]
+          </button>
         )}
         <div class="spacer" />
         <div class="slot-actions">

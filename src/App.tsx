@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { BarTimeline } from './components/BarTimeline';
+import { Guide } from './components/Guide';
 import { HumanizeModal } from './components/HumanizeModal';
 import { PresetSection } from './components/PresetSection';
-import { ReaperHelpModal } from './components/ReaperHelpModal';
 import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
 import { TransportBar } from './components/TransportBar';
@@ -42,7 +42,6 @@ export function App() {
   const [menu, setMenu] = useState<{ trackId: string; x: number; y: number } | null>(null);
   const [confirm, confirmDialog] = useConfirm();
   const [humanizeOpen, setHumanizeOpen] = useState(false);
-  const [reaperHelp, setReaperHelp] = useState(false);
 
   const loopRef = useRef({ loopBar, selected });
   loopRef.current = { loopBar, selected };
@@ -141,14 +140,12 @@ export function App() {
         playing={playing}
         loading={loading}
         tempo={project.tempo}
-        timeSignature={pattern.timeSignature}
-        subdivision={pattern.subdivision}
         excludeMuted={excludeMuted}
         onTogglePlay={togglePlay}
         onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
         onTempoEnd={() => store.endGroup()}
-        onTimeSignature={(ts) => regrid(ts, subdivisionFor(ts, pattern.subdivision))}
-        onSubdivision={(sub) => regrid(pattern.timeSignature, sub)}
+        loopBar={loopBar}
+        onLoopBar={setLoopBar}
         onExcludeMuted={setExcludeMuted}
         humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
         onHumanize={() => setHumanizeOpen(true)}
@@ -157,7 +154,6 @@ export function App() {
         onLoadJson={files.loadJson}
         onCopyLink={files.copyLink}
         onCopyReaper={() => files.copyForReaper(excludeMuted)}
-        onReaperHelp={() => setReaperHelp(true)}
         onExport={() => {
           try {
             downloadMidi(store.get(), { excludeMuted });
@@ -178,9 +174,9 @@ export function App() {
         project={project}
         selected={selected}
         playingSlot={playhead?.slotIndex ?? null}
-        loopBar={loopBar}
         onSelect={setSelected}
-        onLoopBar={setLoopBar}
+        onTimeSignature={(ts) => regrid(ts, subdivisionFor(ts, pattern.subdivision))}
+        onSubdivision={(sub) => regrid(pattern.timeSignature, sub)}
         onAdd={() => { run((p) => addSlot(p, selected)); setSelected(selected + 1); }}
         onDuplicate={() => { run((p) => duplicateSlot(p, selected)); setSelected(selected + 1); }}
         onDelete={() => { run((p) => deleteSlot(p, selected)); setSelected(Math.max(0, selected - 1)); }}
@@ -226,16 +222,15 @@ export function App() {
         />
         <VelocityLane pattern={pattern} track={focused} onSetCell={onSetCell} onGestureEnd={() => store.endGroup()} />
         <p class="hint">
-          click: accent → normal → ghost → off · right-click / alt+click: clear · drag: paint row ·
-          click a track name for its velocity lane · right-click a track name: fill row ·
-          space: play/stop · ctrl+z / ctrl+shift+z: undo/redo · ctrl+c / ctrl+v: copy/paste bar
+          New here? See <a href="#how-it-works">[how it works]</a> below.
           {note && <span class="note"> — {note}</span>}
         </p>
       </section>
 
+      <Guide />
+
       {confirmDialog}
       {files.elements}
-      {reaperHelp && <ReaperHelpModal onClose={() => setReaperHelp(false)} />}
 
 
       {humanizeOpen && (

@@ -1,0 +1,97 @@
+import { useState } from 'preact/hooks';
+
+const KEY = 'blastforge:guide:open';
+const SCRIPT_URL = `${import.meta.env.BASE_URL}reaper/BlastForge_paste.lua`;
+
+function initialOpen(): boolean {
+  return localStorage.getItem(KEY) !== 'false';
+}
+
+/** Plain-English "How it works" below the sequencer. Open on first visit; remembers if closed. */
+export function Guide() {
+  const [open, setOpen] = useState(initialOpen);
+  return (
+    <details
+      class="guide dh-card"
+      id="how-it-works"
+      open={open}
+      onToggle={(e) => {
+        const next = (e.currentTarget as HTMLDetailsElement).open;
+        setOpen(next);
+        localStorage.setItem(KEY, String(next));
+      }}
+    >
+      <summary class="guide-summary">How it works <span class="guide-toggle">{open ? '[hide]' : '[show]'}</span></summary>
+
+      <div class="guide-grid">
+        <section>
+          <h3>Quick start</h3>
+          <ol>
+            <li>Pick a beat from the presets (for example <strong>Traditional Blast</strong>), or click squares in the grid.</li>
+            <li>Press <strong>[play]</strong> or the Space bar to hear it.</li>
+            <li>When you like it, click <strong>[download .mid]</strong> and drag the file into your DAW.</li>
+          </ol>
+        </section>
+
+        <section>
+          <h3>The grid</h3>
+          <p>Each row is a drum, each square is a step in time. Click a square to add a hit. Click again to make it softer: loud, normal, ghost, then off.</p>
+          <p>Right-click a square to clear it. Hold the mouse and drag along a row to paint many hits at once.</p>
+          <p><strong>M</strong> mutes a drum and <strong>S</strong> plays it on its own. That only affects what you hear here, not the file (unless you tick “skip muted tracks”).</p>
+        </section>
+
+        <section>
+          <h3>How hard each hit is</h3>
+          <p>Click a drum's name to show its row in the bar strip under the grid. Drag the bars up or down to make hits louder or softer.</p>
+          <p>Right-click a drum's name to fill the row quickly: every step, every other step, quarter notes, or clear it.</p>
+        </section>
+
+        <section>
+          <h3>Bars and the song</h3>
+          <p>The boxes in the <strong>Song</strong> panel are your bars, played left to right. Click one to edit it, <strong>+</strong> adds a new bar after it.</p>
+          <p><strong>Repeat</strong> plays a bar several times in a row. <strong>Meter</strong> and <strong>Grid</strong> set the bar's time signature and how finely it is split into steps. <strong>Own tempo</strong> lets a bar run at a different speed.</p>
+          <p><strong>Plays</strong> makes a bar use another bar's beat. Bars that share a beat show ⧉ and change together. <strong>[duplicate]</strong> makes a separate copy you can change on its own.</p>
+          <p><strong>[loop bar]</strong> makes Play repeat the bar you're on. <strong>[play song]</strong> plays everything.</p>
+        </section>
+
+        <section>
+          <h3>Presets</h3>
+          <p>Click a preset to load that beat into the selected bar. It replaces what's there (you'll be asked first).</p>
+          <p><strong>[+ save bar]</strong> keeps the current bar as your own preset under <strong>Yours</strong>, saved in this browser.</p>
+        </section>
+
+        <section>
+          <h3>Humanize</h3>
+          <p>Real drummers aren't perfectly even. <strong>[humanize]</strong> adds small random changes to how hard and how exactly on time each hit lands. You hear it while you adjust it.</p>
+          <p>Apply it to the whole song or just this bar. <strong>[re-roll]</strong> picks different random changes with the same settings. Your hits stay on the grid; the variations are added when playing and exporting.</p>
+        </section>
+
+        <section>
+          <h3>Getting it into your DAW</h3>
+          <p><strong>[download .mid]</strong> saves a MIDI file. Drop it on a drum track in any DAW. Drums use the standard General MIDI notes on channel 10.</p>
+          <p><strong>REAPER users</strong> can paste instead. One-time setup: install the <a href="https://www.sws-extension.org" target="_blank" rel="noreferrer">[SWS extension]</a>, download <a href={SCRIPT_URL} download="BlastForge_paste.lua">[BlastForge_paste.lua]</a>, then in REAPER open Actions → Show action list → New action → Load ReaScript… and pick the file. You can give it a shortcut there.</p>
+          <p>After that: click <strong>[copy for Reaper]</strong> here, select a track in REAPER, and run the script.</p>
+        </section>
+
+        <section>
+          <h3>Saving and sharing</h3>
+          <p>Your work is saved in this browser automatically and comes back when you return.</p>
+          <p><strong>[save project]</strong> downloads a file with everything in it; <strong>[open project]</strong> loads it again. <strong>[import .mid]</strong> (or dropping a MIDI file on the page) turns a MIDI file into bars you can edit.</p>
+          <p><strong>[copy link]</strong> copies a link that opens your song for anyone. The song is inside the link itself; nothing is uploaded.</p>
+        </section>
+
+        <section>
+          <h3>Keyboard shortcuts</h3>
+          <dl class="keys">
+            <dt>Space</dt><dd>play / stop</dd>
+            <dt>Ctrl+Z</dt><dd>undo</dd>
+            <dt>Ctrl+Shift+Z</dt><dd>redo</dd>
+            <dt>Ctrl+C</dt><dd>copy the selected bar</dd>
+            <dt>Ctrl+V</dt><dd>paste it as a new bar</dd>
+          </dl>
+          <p class="guide-small">On a Mac, use Cmd instead of Ctrl.</p>
+        </section>
+      </div>
+    </details>
+  );
+}
