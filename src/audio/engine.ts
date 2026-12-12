@@ -4,8 +4,8 @@
  * so playback timing never depends on JS timer accuracy. The project is re-rendered on every tick,
  * so edits made during playback are heard on the next pass.
  */
-import { HARD_LAYER_MIN_VELOCITY, LAYERED_SAMPLES } from '../data/drumMaps';
 import type { Project, RenderedNote } from '../types/sequencer';
+import { layerGain, pickLayer, RoundRobin, TRIM_DB, validateManifest, type SampleManifest } from './samples';
 import {
   locateTick, renderProject, secondsToTick, tickToSeconds, type RenderOptions, type SlotSpan,
 } from '../logic/render';
@@ -14,16 +14,6 @@ const LOOKAHEAD_MS = 25;
 const SCHEDULE_AHEAD_S = 0.1;
 const START_DELAY_S = 0.06;
 const MASTER_GAIN = 0.8;
-
-export const SAMPLE_FILES = [
-  'kick_hard', 'kick_soft', 'snare_hard', 'snare_soft',
-  'tom_high', 'tom_mid', 'tom_floor',
-  'hat_closed', 'hat_pedal', 'hat_open',
-  'ride', 'ride_bell', 'china', 'crash', 'crash2', 'splash',
-];
-
-/** Per-sample level trims in dB, measured from the generated files (quiet ride/crash2/splash/pedal). */
-const TRIM_DB: Record<string, number> = { ride: 9, crash2: 3, splash: 6, hat_pedal: 4 };
 
 const CHOKERS = new Set(['hat_closed', 'hat_pedal']);
 const CHOKED = 'hat_open';
@@ -34,21 +24,12 @@ interface Voice {
   start: number;
 }
 
-export function sampleFor(sampleKey: string, velocity: number): string {
-  if (!LAYERED_SAMPLES.has(sampleKey)) return sampleKey;
-  return `${sampleKey}_${velocity >= HARD_LAYER_MIN_VELOCITY ? 'hard' : 'soft'}`;
-}
-
-export function velocityGain(sampleKey: string, velocity: number): number {
-  const v = velocity / 127;
-  // Layered samples already carry dynamics; scale less.
-  return LAYERED_SAMPLES.has(sampleKey) ? 0.55 + 0.45 * v : 0.15 + 0.85 * v ** 1.5;
-}
-
 export class AudioEngine {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private buffers = new Map<string, AudioBuffer>();
+  private manifest: SampleManifest = {};
+  private roundRobin = new RoundRobin();
   private loadPromise: Promise<void> | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private getProject: (() => Project) | null = null;
@@ -78,8 +59,12 @@ export class AudioEngine {
 
   private async loadSamples(ctx: AudioContext): Promise<void> {
     const base = `${import.meta.env.BASE_URL}samples/`;
+    const res = await fetch(`${base}manifest.json`);
+    if (!res.ok) throw new Error(`AudioEngine: failed to fetch sample manifest (HTTP ${res.status})`);
+    this.manifest = validateManifest(await res.json());
+    const files = Object.values(this.manifest).flatMap((layers) => layers.flatMap((l) => l.files));
     await Promise.all(
-      SAMPLE_FILES.map(async (key) => {
+      files.map(async (key) => {
         const res = await fetch(`${base}${key}.ogg`);
         if (!res.ok) throw new Error(`AudioEngine: failed to fetch sample ${key} (HTTP ${res.status})`);
         try {
@@ -188,9 +173,13 @@ export class AudioEngine {
 
   private trigger(note: RenderedNote, sampleKey: string, when: number): void {
     const ctx = this.ctx!;
-    const key = sampleFor(sampleKey, note.velocity);
-    const buffer = this.buffers.get(key);
-    if (!buffer) throw new Error(`AudioEngine: no sample loaded for "${key}" (track ${note.trackId})`);
+    if (sampleKey === '') return; // tracks without a preview sound (e.g. unmapped imported notes)
+    const layers = this.manifest[sampleKey];
+    if (!layers) throw new Error(`AudioEngine: no samples for "${sampleKey}" (track ${note.trackId})`);
+    const { layer, top } = pickLayer(layers, note.velocity);
+    const file = this.roundRobin.pick(sampleKey, layer);
+    const buffer = this.buffers.get(file);
+    if (!buffer) throw new Error(`AudioEngine: sample file "${file}" not loaded (track ${note.trackId})`);
 
     if (CHOKERS.has(sampleKey)) {
       for (const v of this.openHats) {
@@ -202,7 +191,7 @@ export class AudioEngine {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const gain = ctx.createGain();
-    gain.gain.value = velocityGain(sampleKey, note.velocity) * 10 ** ((TRIM_DB[key] ?? 0) / 20);
+    gain.gain.value = layerGain(note.velocity, top) * 10 ** ((TRIM_DB[sampleKey] ?? 0) / 20);
     src.connect(gain).connect(this.master!);
     src.start(when);
 

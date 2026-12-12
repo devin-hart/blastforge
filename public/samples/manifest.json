@@ -1,0 +1,16 @@
+{
+  "kick": [{ "minVelocity": 1, "files": ["kick_v1_a", "kick_v1_b"] }, { "minVelocity": 51, "files": ["kick_v51_a", "kick_v51_b"] }, { "minVelocity": 77, "files": ["kick_v77_a", "kick_v77_b"] }, { "minVelocity": 102, "files": ["kick_v102_a", "kick_v102_b"] }],
+  "snare": [{ "minVelocity": 1, "files": ["snare_v1_a", "snare_v1_b"] }, { "minVelocity": 51, "files": ["snare_v51_a", "snare_v51_b"] }, { "minVelocity": 77, "files": ["snare_v77_a", "snare_v77_b"] }, { "minVelocity": 102, "files": ["snare_v102_a", "snare_v102_b"] }],
+  "hat_closed": [{ "minVelocity": 1, "files": ["hat_closed_v1_a", "hat_closed_v1_b"] }, { "minVelocity": 51, "files": ["hat_closed_v51_a", "hat_closed_v51_b"] }, { "minVelocity": 102, "files": ["hat_closed_v102_a", "hat_closed_v102_b"] }],
+  "hat_pedal": [{ "minVelocity": 1, "files": ["hat_pedal_v1_a"] }],
+  "hat_open": [{ "minVelocity": 1, "files": ["hat_open_v1_a"] }, { "minVelocity": 51, "files": ["hat_open_v51_a"] }, { "minVelocity": 102, "files": ["hat_open_v102_a"] }],
+  "ride": [{ "minVelocity": 1, "files": ["ride_v1_a", "ride_v1_b"] }, { "minVelocity": 64, "files": ["ride_v64_a", "ride_v64_b"] }, { "minVelocity": 96, "files": ["ride_v96_a", "ride_v96_b"] }],
+  "ride_bell": [{ "minVelocity": 1, "files": ["ride_bell_v1_a"] }, { "minVelocity": 64, "files": ["ride_bell_v64_a"] }, { "minVelocity": 96, "files": ["ride_bell_v96_a"] }],
+  "tom_high": [{ "minVelocity": 1, "files": ["tom_high_v1_a"] }, { "minVelocity": 64, "files": ["tom_high_v64_a"] }, { "minVelocity": 96, "files": ["tom_high_v96_a"] }],
+  "tom_mid": [{ "minVelocity": 1, "files": ["tom_mid_v1_a"] }, { "minVelocity": 64, "files": ["tom_mid_v64_a"] }, { "minVelocity": 96, "files": ["tom_mid_v96_a"] }],
+  "tom_floor": [{ "minVelocity": 1, "files": ["tom_floor_v1_a"] }, { "minVelocity": 64, "files": ["tom_floor_v64_a"] }, { "minVelocity": 96, "files": ["tom_floor_v96_a"] }],
+  "china": [{ "minVelocity": 1, "files": ["china_v1_a"] }, { "minVelocity": 96, "files": ["china_v96_a"] }],
+  "crash": [{ "minVelocity": 1, "files": ["crash_v1_a"] }, { "minVelocity": 96, "files": ["crash_v96_a"] }],
+  "crash2": [{ "minVelocity": 1, "files": ["crash2_v1_a"] }, { "minVelocity": 96, "files": ["crash2_v96_a"] }],
+  "splash": [{ "minVelocity": 1, "files": ["splash_v1_a"] }, { "minVelocity": 96, "files": ["splash_v96_a"] }]
+}

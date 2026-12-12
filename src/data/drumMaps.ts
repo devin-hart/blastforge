@@ -37,7 +37,3 @@ export function defaultTracks(map: DrumMap = GM_MAP): Track[] {
     sampleKey,
   }));
 }
-
-/** Tracks whose sampleKey resolves to `${key}_hard` / `${key}_soft` by velocity. */
-export const LAYERED_SAMPLES = new Set(['kick', 'snare']);
-export const HARD_LAYER_MIN_VELOCITY = 100;
