@@ -6,6 +6,7 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
+- **Live at https://drums.dirthaven.net** (2026-12-12, Vercel, auto-deploys `main`). Checked live: current build served over HTTPS, manifest + 52 samples load (audio/ogg), playback runs, share link generated on the live origin opens the same song in a fresh tab, no console errors.
 - **Phase 5 done — roadmap complete** (2026-12-12). Working: `[copy link]` puts the song in the URL fragment (`#s=`, compact format + deflate-raw + base64url; dirt_haven 431 chars, KVLT ~1.7k); opening a link (page load or hash change) confirms before replacing a non-empty song, is undoable, and clears the fragment; damaged/cut-off/newer links show clear errors. Humanizer re-keyed so shared songs keep their exact feel. 85 Vitest tests pass; build passes; browser click-through done.
 - **Phase 4 done** (2026-12-12). Working: velocity-layered preview (52 samples, 4 layers × 2 takes for kick/snare, round-robin, (v/top)² gain); `.mid` import via button or drag-and-drop (replaces song after confirm, undoable), verified identical round-trip on both `drum-maker` files; debounced localStorage autosave with restore on open and loud fallback for unreadable sessions; user presets ("Yours" group, save/apply/delete); `.json` project save/load. 80 Vitest tests pass; build passes; browser click-through done.
 - **Phase 3 done** (2026-12-12). Working: humanizer (derived clipped-Gaussian offsets, ⅛-step drift cap, accent protection, flam guard, lockRepeats, song/bar scopes) applied in render for playback + export; Humanize dialog with live preview (cancel discards via `store.cancelGroup`), re-roll, reset, in-dialog play + Space; transport badge `[humanize · song|bar]`. Themed confirm dialog replaced all `window.confirm`. 60 Vitest tests pass; build passes; browser click-through done.
@@ -15,7 +16,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 - Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
 ## Next Step
-- Roadmap done. Open items: deploy to `drums.dirthaven.net` (user), listen-test velocity layers + humanize, Safari `.ogg`, touch devices. Then pick from the Backlog.
+- Roadmap done. Open items: listen-test velocity layers + humanize, Safari `.ogg`, touch devices. Then pick from the Backlog.
 
 ---
 
