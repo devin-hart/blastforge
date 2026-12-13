@@ -4,8 +4,12 @@ export interface ShortcutHandlers {
   togglePlay: () => void;
   undo: () => void;
   redo: () => void;
-  copy: () => void;
-  paste: () => void;
+  /** Copy the selected bar; returns the text to put on the system clipboard. */
+  copy: () => string;
+  /** Paste: `text` is what the system clipboard holds (a REAPER clip, anything else, or '' if unknown). */
+  paste: (text: string) => void;
+  /** The system clipboard couldn't be updated after a bar copy. */
+  clipboardFailed: (message: string) => void;
 }
 
 /** Elements where Space keeps its normal meaning (typing, opening a select, toggling a checkbox). */
@@ -23,7 +27,13 @@ function isTextEntry(target: EventTarget | null): boolean {
 }
 
 /**
- * Space: play/stop · Ctrl/Cmd+Z: undo · Ctrl/Cmd+Shift+Z or Ctrl+Y: redo · Ctrl/Cmd+C/V: copy/paste bar.
+ * Space: play/stop · Ctrl/Cmd+Z: undo · Ctrl/Cmd+Shift+Z or Ctrl+Y: redo · Ctrl/Cmd+C/V: copy/paste.
+ *
+ * Ctrl+V is read through the browser's paste event: the only way to see the system clipboard (a REAPER
+ * clip) without a permission prompt. Copying a bar also overwrites the system clipboard, so whichever
+ * copy is most recent (here or in REAPER) is what Ctrl+V pastes. Not every browser fires copy/paste
+ * events when nothing on the page is selected, so the keydown starts a fallback that runs only if the
+ * event never arrives (the events fire synchronously during the keydown's default action).
  */
 export function useShortcuts(handlers: ShortcutHandlers): void {
   const ref = useRef(handlers);
@@ -56,13 +66,38 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
         e.preventDefault();
         h.redo();
       } else if (key === 'c' && !e.shiftKey) {
-        if (window.getSelection()?.toString()) return; // let the user copy selected text
-        e.preventDefault();
-        h.copy();
+        if (window.getSelection()?.toString()) return; // native copy of selected text
+        const label = h.copy();
+        copyPending = label;
+        // No preventDefault: let the browser fire `copy` (below). If it doesn't, use the async API.
+        setTimeout(() => {
+          if (copyPending !== label) return;
+          copyPending = null;
+          navigator.clipboard.writeText(label).catch((err: unknown) =>
+            ref.current.clipboardFailed(`Couldn't update the system clipboard (${err instanceof Error ? err.message : String(err)}), so Ctrl+V may paste your last REAPER copy instead of this bar.`),
+          );
+        }, 0);
       } else if (key === 'v' && !e.shiftKey) {
-        e.preventDefault();
-        h.paste();
+        // No preventDefault: the browser fires `paste` (below) with the clipboard text.
+        clearTimeout(pasteFallback);
+        pasteFallback = setTimeout(() => ref.current.paste(''), 0);
       }
+    };
+    let copyPending: string | null = null;
+    let pasteFallback: ReturnType<typeof setTimeout> | undefined;
+    const clipEventBlocked = (e: ClipboardEvent) => dialogOf(e.target) !== null || isTextEntry(e.target);
+    const copy = (e: ClipboardEvent) => {
+      if (clipEventBlocked(e) || copyPending === null) return; // not our Ctrl+C (e.g. copying selected text)
+      e.preventDefault();
+      e.clipboardData?.setData('text/plain', copyPending);
+      copyPending = null;
+    };
+    const paste = (e: ClipboardEvent) => {
+      if (clipEventBlocked(e)) return;
+      e.preventDefault();
+      clearTimeout(pasteFallback);
+      pasteFallback = undefined;
+      ref.current.paste(e.clipboardData?.getData('text/plain') ?? '');
     };
     // Swallow Space keyup so a focused button isn't also clicked.
     const up = (e: KeyboardEvent) => {
@@ -70,7 +105,12 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
+    document.addEventListener('copy', copy);
+    document.addEventListener('paste', paste);
     return () => {
+      clearTimeout(pasteFallback);
+      document.removeEventListener('copy', copy);
+      document.removeEventListener('paste', paste);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };

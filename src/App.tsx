@@ -16,6 +16,7 @@ import { TimingLane } from './components/TimingLane';
 import type { LaneMode } from './components/LaneModeToggle';
 import { useBarView } from './components/useBarView';
 import { ViewBarsPicker } from './components/ViewBarsPicker';
+import { isMidiClip } from './midi/clipboard';
 import { useGridEdits } from './components/useGridEdits';
 import {
   addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
@@ -105,9 +106,16 @@ export function App() {
     copy: () => {
       clipboard = findPattern(store.get(), store.get().arrangement[loopRef.current.selected].patternId);
       flash(`copied bar “${clipboard.name}”. Ctrl+V pastes it as a new bar`);
+      return `BlastForge bar “${clipboard.name}”`;
     },
-    paste: () => {
-      if (!clipboard) return flash('nothing copied yet');
+    clipboardFailed: fail,
+    paste: (text) => {
+      if (isMidiClip(text)) {
+        const at = files.pasteClip(text, loopRef.current.selected);
+        if (at !== null) setSelected(at);
+        return;
+      }
+      if (!clipboard) return flash('nothing to paste: copy a bar (Ctrl+C), or a MIDI item in REAPER');
       const clip = clipboard;
       const at = loopRef.current.selected;
       run((p) => insertPatternSlot(p, at, clonePattern(clip, `${clip.name} copy`)));

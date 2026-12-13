@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Store } from '../logic/history';
 import { downloadBlob, projectFromJson, projectToJson, safeFileName } from '../logic/persistence';
 import { decodeShare, encodeShare, isShareHash, LONG_LINK } from '../logic/share';
-import { encodeMidiClip } from '../midi/clipboard';
+import { decodeMidiClip, encodeMidiClip } from '../midi/clipboard';
+import { insertClip } from '../logic/pasteClip';
 import { exportMidi } from '../midi/exporter';
 import { importMidi } from '../midi/importer';
 import type { Project } from '../types/sequencer';
@@ -151,6 +152,26 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
         downloadBlob(projectToJson(p), 'application/json', `${safeFileName(p.title)}.blastforge.json`);
       } catch (err) {
         opts.current.fail(err);
+      }
+    },
+    /**
+     * A clip from public/reaper/BlastForge_copy.lua: its bars go in after slot `after`, as one undo step.
+     * Returns the index of the first new bar, or null if it failed.
+     */
+    pasteClip: (text: string, after: number): number | null => {
+      try {
+        const current = store.get();
+        const { title, bytes } = decodeMidiClip(text);
+        const r = importMidi(bytes, current, title || 'Pasted clip');
+        const ins = insertClip(current, r.project, after, title);
+        store.dispatch(() => ins.project);
+        const extra = r.unmapped.length ? ` · ${r.unmapped.length} note number(s) not in the kit got their own row` : '';
+        opts.current.flash(`pasted “${title || 'clip'}”: ${r.noteCount} notes as ${ins.count} new bar${ins.count === 1 ? '' : 's'}${extra}`);
+        if (r.warnings.length) opts.current.fail(r.warnings.join(' '));
+        return ins.first;
+      } catch (err) {
+        opts.current.fail(err);
+        return null;
       }
     },
     /** Exported MIDI as clipboard text for public/reaper/BlastForge_paste.lua. */

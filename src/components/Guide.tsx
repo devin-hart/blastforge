@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 
 const KEY = 'blastforge:guide:open';
 const SCRIPT_URL = `${import.meta.env.BASE_URL}reaper/BlastForge_paste.lua`;
+const COPY_SCRIPT_URL = `${import.meta.env.BASE_URL}reaper/BlastForge_copy.lua`;
 
 function initialOpen(): boolean {
   return localStorage.getItem(KEY) !== 'false';
@@ -71,8 +72,9 @@ export function Guide() {
         <section>
           <h3>Getting it into your DAW</h3>
           <p><strong>[download .mid]</strong> saves a MIDI file. Drop it on a drum track in any DAW. Drums use the standard General MIDI notes on channel 10.</p>
-          <p><strong>REAPER users</strong> can paste instead. One-time setup: install the <a href="https://www.sws-extension.org" target="_blank" rel="noreferrer">[SWS extension]</a>, download <a href={SCRIPT_URL} download="BlastForge_paste.lua">[BlastForge_paste.lua]</a>, then in REAPER open Actions → Show action list → New action → Load ReaScript… and pick the file. You can give it a shortcut there.</p>
-          <p>After that: click <strong>[copy for Reaper]</strong> here, select a track in REAPER, and run the script.</p>
+          <p><strong>REAPER users</strong> can copy and paste both ways. One-time setup: install the <a href="https://www.sws-extension.org" target="_blank" rel="noreferrer">[SWS extension]</a> and download <a href={SCRIPT_URL} download="BlastForge_paste.lua">[BlastForge_paste.lua]</a> and <a href={COPY_SCRIPT_URL} download="BlastForge_copy.lua">[BlastForge_copy.lua]</a>. In REAPER open Actions → Show action list → New action → Load ReaScript… and load each one. Load the copy script a second time with the Section menu set to <em>MIDI Editor</em>, so its shortcut also works there. Give them shortcuts in the same list.</p>
+          <p><strong>BlastForge → REAPER:</strong> click <strong>[copy for Reaper]</strong> here, select a track in REAPER, and run the paste script.</p>
+          <p><strong>REAPER → BlastForge:</strong> select a MIDI item (or some notes in the MIDI editor), run the copy script, then press Ctrl+V here. The notes come in as new bars after the selected bar, at the item's tempo and time signature.</p>
         </section>
 
         <section>
@@ -89,7 +91,7 @@ export function Guide() {
             <dt>Ctrl+Z</dt><dd>undo</dd>
             <dt>Ctrl+Shift+Z</dt><dd>redo</dd>
             <dt>Ctrl+C</dt><dd>copy the selected bar</dd>
-            <dt>Ctrl+V</dt><dd>paste it as a new bar</dd>
+            <dt>Ctrl+V</dt><dd>paste it as a new bar (or, if you last copied a MIDI item in REAPER, paste that)</dd>
           </dl>
           <p class="guide-small">On a Mac, use Cmd instead of Ctrl.</p>
         </section>

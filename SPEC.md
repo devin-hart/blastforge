@@ -148,6 +148,11 @@ Offsets are **not stored per hit**. They are computed at playback/export from hu
 - `[copy for Reaper]` (setup steps in the How it works guide) copies `src/midi/clipboard.ts` text; honours "exclude muted". Blocked clipboard → copy dialog with the text selected.
 - Script `public/reaper/BlastForge_paste.lua` (served at `/reaper/BlastForge_paste.lua`): requires SWS; message boxes for no SWS, no selected track, not a BlastForge clip, newer clip version, damaged clip, insert failure (file path given).
 
+### 7.2 Paste from REAPER
+- `public/reaper/BlastForge_copy.lua` (user-supplied, fixed 2026-12-13) writes the selected MIDI item, or the notes selected in the MIDI editor, as a `BLASTFORGE-MIDI 1` clip via SWS `CF_SetClipboard`. The .mid carries the tempo and time signature in force at the item's start (`TimeMap_GetTimeSigAtTime`). It must be loaded in both the Main and MIDI Editor action sections for the shortcut to work in both.
+- Ctrl+V in BlastForge reads the system clipboard through the browser `paste` event (no permission prompt). A clip is imported with `importMidi` and inserted after the selected bar by `insertClip` (`src/logic/pasteClip.ts`) as one undo step: the clip's first bar gets the clip tempo if it differs, and the bar after the clip is pinned to its old tempo. Anything else on the clipboard → the copied bar is pasted as before.
+- Ctrl+C on a bar also writes `BlastForge bar "…"` to the system clipboard (`copy` event, or `navigator.clipboard.writeText` if the event doesn't fire), so the most recent copy, here or in REAPER, is what Ctrl+V pastes. Keydown only starts a fallback; copy/paste events fire synchronously during the keydown's default action.
+
 ## 8. MIDI Import
 - File picker or drag-and-drop. Accept all notes from all tracks/channels.
 - Scale ticks to 480 PPQ. Honour mid-file tempo and time-signature changes: bars split at time-signature changes; tempo changes become slot tempos.
@@ -198,9 +203,6 @@ src/App.tsx
 - `p`: `[name, num, den, subdivision, humanize|0, [track, step, velocity, micro, …]]`; humanize = `[seed, vel, protect, drift, bias, flam, lock]` with 0/1 booleans.
 - `a`: `[patternIndex, repeats, tempo|0]`.
 - Ids are regenerated on load. Links > 2,000 characters copy with a warning. User presets are not included.
-
-**Backlog (confirmed, not started):**
-- **Paste from REAPER into BlastForge** (user request, 2026-12-12): the reverse of §7.1. A second Lua script copies the selected MIDI item to the clipboard in the same `BLASTFORGE-MIDI 1` text format (base64 of a .mid). In BlastForge, a `[paste from Reaper]` button or Ctrl+V reads it and runs it through the existing importer (`importMidi`), as a new song or appended bars (to decide). Notes: browsers only read the clipboard on a user gesture (a paste event or `navigator.clipboard.readText()` after a click, which may show a permission prompt); Ctrl+V currently pastes a copied bar, so a clip on the clipboard must take priority or get its own action; needs SWS (`CF_SetClipboard`) like the paste script.
 
 **Backlog (unconfirmed):** horizontal zoom/scroll for 32T grids, touch painting, extra drum maps (MT Power Drum, SSD Free — note numbers to verify), Kvlt Drums map (needs user-supplied notes; may be unnecessary if Kvlt accepts GM), metronome/count-in.
 

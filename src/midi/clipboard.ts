@@ -14,6 +14,11 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(bin);
 }
 
+/** True when clipboard text looks like a BlastForge MIDI clip (from REAPER's copy script or [copy for Reaper]). */
+export function isMidiClip(text: string): boolean {
+  return text.trimStart().startsWith(`${CLIP_MAGIC} `);
+}
+
 export function encodeMidiClip(bytes: Uint8Array, title: string): string {
   const b64 = toBase64(bytes);
   const lines = b64.match(/.{1,76}/g) ?? [];
@@ -21,9 +26,9 @@ export function encodeMidiClip(bytes: Uint8Array, title: string): string {
   return [`${CLIP_MAGIC} ${CLIP_VERSION}`, safeTitle, ...lines, ''].join('\n');
 }
 
-/** Reference decoder (mirrors the Lua script) used by tests. Tolerates CRLF from Wine/Windows clipboards. */
+/** Decoder for clips pasted from REAPER (and the reference for the Lua paste script). Tolerates CRLF from Wine/Windows clipboards. */
 export function decodeMidiClip(text: string): { title: string; bytes: Uint8Array } {
-  const lines = text.replace(/\r/g, '').split('\n');
+  const lines = text.replace(/\r/g, '').trimStart().split('\n');
   const [magic, version] = (lines[0] ?? '').trim().split(' ');
   if (magic !== CLIP_MAGIC) throw new Error('Clipboard does not hold a BlastForge clip.');
   if (Number(version) !== CLIP_VERSION) throw new Error(`Unsupported BlastForge clip version ${version}.`);

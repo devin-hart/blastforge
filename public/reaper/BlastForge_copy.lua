@@ -3,9 +3,13 @@
 -- format so you can paste it directly into https://drums.dirthaven.net.
 --
 -- Needs the SWS extension (https://www.sws-extension.org) to write the clipboard.
--- Install: Actions > Show action list > New action > Load ReaScript... > pick this file
--- (load in both "Main" and "MIDI Editor" sections if you want the shortcut everywhere).
--- Bind a shortcut (e.g. Ctrl+Shift+C) in the action list.
+-- Install: Actions > Show action list > New action > Load ReaScript... > pick this file.
+-- Load it in BOTH the "Main" and "MIDI Editor" sections (switch with the Section dropdown at the
+-- top of the action list) and bind the same shortcut in each, or the key only works in one place.
+-- Then in BlastForge press Ctrl+V: the clip is added after the selected bar.
+--
+-- Copies the selected notes when the MIDI Editor has a selection, else the whole item. Tempo and
+-- time signature are read at the start of the item.
 
 local TITLE = "BlastForge copy"
 local HEADER = "BLASTFORGE-MIDI 1"
@@ -101,6 +105,8 @@ local function main()
   local item = reaper.GetMediaItemTake_Item(take)
   local item_pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
   local item_start_qn = reaper.TimeMap2_timeToQN(0, item_pos)
+  -- Tempo and meter in force where the item starts (not the project default).
+  local ts_num, ts_den, bpm = reaper.TimeMap_GetTimeSigAtTime(0, item_pos)
   local _, take_name = reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
   if not take_name or take_name == "" then take_name = "Reaper Clip" end
 
@@ -145,7 +151,6 @@ local function main()
   end)
 
   -- Tempo meta-event (FF 51 03 tt tt tt)
-  local _, bpm = reaper.GetProjectTimeSignature2(0)
   if not bpm or bpm <= 0 then bpm = 120 end
   local us_per_qn = math.floor((60000000 / bpm) + 0.5)
   local tempo_ev = vlq(0) .. string.char(
@@ -155,7 +160,13 @@ local function main()
     us_per_qn & 255
   )
 
-  local track_chunks = { tempo_ev }
+  -- Time signature meta-event (FF 58 04 nn dd cc bb); dd is the power of two of the denominator.
+  local den_pow = 0
+  local den = (ts_den and ts_den > 0) and ts_den or 4
+  while (1 << den_pow) < den do den_pow = den_pow + 1 end
+  local ts_ev = vlq(0) .. string.char(0xFF, 0x58, 0x04, (ts_num and ts_num > 0) and ts_num or 4, den_pow, 24, 8)
+
+  local track_chunks = { tempo_ev, ts_ev }
   local last_tick = 0
   for _, ev in ipairs(events) do
     local delta = ev.tick - last_tick
