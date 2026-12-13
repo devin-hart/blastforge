@@ -3,13 +3,14 @@
 -- format so you can paste it directly into https://drums.dirthaven.net.
 --
 -- Needs the SWS extension (https://www.sws-extension.org) to write the clipboard.
--- Install: Actions > Show action list > New action > Load ReaScript... > pick this file.
--- Load it in BOTH the "Main" and "MIDI Editor" sections (switch with the Section dropdown at the
--- top of the action list) and bind the same shortcut in each, or the key only works in one place.
--- Then in BlastForge press Ctrl+V: the clip is added after the selected bar.
+-- Install: Actions > Show action list > New action > Load ReaScript... > pick this file, and give
+-- it a shortcut. Then select MIDI items in the arrange view, run it, and press Ctrl+V in BlastForge:
+-- the clip is added after the selected bar.
 --
--- Copies the selected notes when the MIDI Editor has a selection, else the whole item. Tempo and
--- time signature are read at the start of the item.
+-- Arrange view (Main section): copies every selected MIDI item as one clip, from the start of the
+-- earliest one. Tempo and time signature are read there. Open MIDI editors are ignored.
+-- Optional: also load it in the "MIDI Editor" section to copy from inside the editor (its selected
+-- notes, or the whole item when none are selected).
 
 local TITLE = "BlastForge copy"
 local HEADER = "BLASTFORGE-MIDI 1"
@@ -76,55 +77,70 @@ local function vlq(n)
   return table.concat(chars)
 end
 
--- ---------- resolve take (MIDI Editor first, then Arrange selection) ----------
-local function get_target_take()
-  local hwnd = reaper.MIDIEditor_GetActive()
-  if hwnd then
-    local take = reaper.MIDIEditor_GetTake(hwnd)
+-- ---------- what to copy ----------
+-- Run from the arrange view (Main section): every selected MIDI item, as one clip starting at the
+-- earliest of them. An open MIDI editor is ignored. Run from the MIDI editor's own section: that
+-- editor's item, or just its selected notes if any are selected.
+local MIDI_EDITOR_SECTION = 32060
+
+local function sources()
+  local _, _, section = reaper.get_action_context()
+  if section == MIDI_EDITOR_SECTION then
+    local hwnd = reaper.MIDIEditor_GetActive()
+    local take = hwnd and reaper.MIDIEditor_GetTake(hwnd)
     if take and reaper.TakeIsMIDI(take) then
-      return take, true
+      return { take }, true
     end
+    return {}, true
   end
-  local item = reaper.GetSelectedMediaItem(0, 0)
-  if item then
-    local take = reaper.GetActiveTake(item)
-    if take and reaper.TakeIsMIDI(take) then
-      return take, false
-    end
+  local takes = {}
+  for i = 0, reaper.CountSelectedMediaItems(0) - 1 do
+    local take = reaper.GetActiveTake(reaper.GetSelectedMediaItem(0, i))
+    if take and reaper.TakeIsMIDI(take) then takes[#takes + 1] = take end
   end
-  return nil, false
+  return takes, false
 end
 
 -- ---------- main ----------
 local function main()
-  local take, in_editor = get_target_take()
-  if not take then
-    return alert("Select a MIDI item or open one in the MIDI Editor first.")
+  local takes, in_editor = sources()
+  if #takes == 0 then
+    return alert(in_editor and "Open a MIDI item in the MIDI editor first."
+      or "Select one or more MIDI items first.")
   end
 
-  local item = reaper.GetMediaItemTake_Item(take)
-  local item_pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
-  local item_start_qn = reaper.TimeMap2_timeToQN(0, item_pos)
-  -- Tempo and meter in force where the item starts (not the project default).
-  local ts_num, ts_den, bpm = reaper.TimeMap_GetTimeSigAtTime(0, item_pos)
-  local _, take_name = reaper.GetSetMediaItemTakeInfo_String(take, "P_NAME", "", false)
+  -- The clip starts where the earliest item starts; tempo and meter are read there.
+  local clip_pos = math.huge
+  for _, take in ipairs(takes) do
+    clip_pos = math.min(clip_pos, reaper.GetMediaItemInfo_Value(reaper.GetMediaItemTake_Item(take), "D_POSITION"))
+  end
+  local clip_start_qn = reaper.TimeMap2_timeToQN(0, clip_pos)
+  local ts_num, ts_den, bpm = reaper.TimeMap_GetTimeSigAtTime(0, clip_pos)
+  local _, take_name = reaper.GetSetMediaItemTakeInfo_String(takes[1], "P_NAME", "", false)
   if not take_name or take_name == "" then take_name = "Reaper Clip" end
 
-  local _, note_count = reaper.MIDI_CountEvts(take)
-  local has_sel = in_editor and (reaper.MIDI_EnumSelNotes(take, -1) ~= -1)
+  local has_sel = in_editor and (reaper.MIDI_EnumSelNotes(takes[1], -1) ~= -1)
 
   local raw = {}
   local min_tick = nil
 
-  for i = 0, note_count - 1 do
-    local _, selected, muted, startppq, endppq, chan, pitch, vel = reaper.MIDI_GetNote(take, i)
-    if not muted and (not has_sel or selected) then
-      local s_qn = reaper.MIDI_GetProjQNFromPPQPos(take, startppq) - item_start_qn
-      local e_qn = reaper.MIDI_GetProjQNFromPPQPos(take, endppq) - item_start_qn
-      local s_tick = math.floor((s_qn * PPQ) + 0.5)
-      local e_tick = math.max(s_tick + 1, math.floor((e_qn * PPQ) + 0.5))
-      if not min_tick or s_tick < min_tick then min_tick = s_tick end
-      raw[#raw + 1] = { s = s_tick, e = e_tick, ch = chan & 0x0F, p = pitch & 0x7F, v = vel & 0x7F }
+  for _, take in ipairs(takes) do
+    local item = reaper.GetMediaItemTake_Item(take)
+    local pos = reaper.GetMediaItemInfo_Value(item, "D_POSITION")
+    -- Only notes you can see: trimmed-off notes before or after the item's edges are skipped.
+    local item_start_qn = reaper.TimeMap2_timeToQN(0, pos)
+    local item_end_qn = reaper.TimeMap2_timeToQN(0, pos + reaper.GetMediaItemInfo_Value(item, "D_LENGTH"))
+    local _, note_count = reaper.MIDI_CountEvts(take)
+    for i = 0, note_count - 1 do
+      local _, selected, muted, startppq, endppq, chan, pitch, vel = reaper.MIDI_GetNote(take, i)
+      local s_abs = reaper.MIDI_GetProjQNFromPPQPos(take, startppq)
+      if not muted and (not has_sel or selected) and s_abs >= item_start_qn - 1e-9 and s_abs < item_end_qn - 1e-9 then
+        local e_abs = math.min(reaper.MIDI_GetProjQNFromPPQPos(take, endppq), item_end_qn)
+        local s_tick = math.floor(((s_abs - clip_start_qn) * PPQ) + 0.5)
+        local e_tick = math.max(s_tick + 1, math.floor(((e_abs - clip_start_qn) * PPQ) + 0.5))
+        if not min_tick or s_tick < min_tick then min_tick = s_tick end
+        raw[#raw + 1] = { s = s_tick, e = e_tick, ch = chan & 0x0F, p = pitch & 0x7F, v = vel & 0x7F }
+      end
     end
   end
 

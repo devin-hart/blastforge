@@ -72,9 +72,9 @@ export function Guide() {
         <section>
           <h3>Getting it into your DAW</h3>
           <p><strong>[download .mid]</strong> saves a MIDI file. Drop it on a drum track in any DAW. Drums use the standard General MIDI notes on channel 10.</p>
-          <p><strong>REAPER users</strong> can copy and paste both ways. One-time setup: install the <a href="https://www.sws-extension.org" target="_blank" rel="noreferrer">[SWS extension]</a> and download <a href={SCRIPT_URL} download="BlastForge_paste.lua">[BlastForge_paste.lua]</a> and <a href={COPY_SCRIPT_URL} download="BlastForge_copy.lua">[BlastForge_copy.lua]</a>. In REAPER open Actions → Show action list → New action → Load ReaScript… and load each one. Load the copy script a second time with the Section menu set to <em>MIDI Editor</em>, so its shortcut also works there. Give them shortcuts in the same list.</p>
+          <p><strong>REAPER users</strong> can copy and paste both ways. One-time setup: install the <a href="https://www.sws-extension.org" target="_blank" rel="noreferrer">[SWS extension]</a> and download <a href={SCRIPT_URL} download="BlastForge_paste.lua">[BlastForge_paste.lua]</a> and <a href={COPY_SCRIPT_URL} download="BlastForge_copy.lua">[BlastForge_copy.lua]</a>. In REAPER open Actions → Show action list → New action → Load ReaScript… and load each one. Give them shortcuts in the same list.</p>
           <p><strong>BlastForge → REAPER:</strong> click <strong>[copy for Reaper]</strong> here, select a track in REAPER, and run the paste script.</p>
-          <p><strong>REAPER → BlastForge:</strong> select a MIDI item (or some notes in the MIDI editor), run the copy script, then press Ctrl+V here. The notes come in as new bars after the selected bar, at the item's tempo and time signature.</p>
+          <p><strong>REAPER → BlastForge:</strong> select one or more MIDI items in the arrange view, run the copy script, then press Ctrl+V here. The notes come in as new bars after the selected bar, at the tempo and time signature where the first item starts.</p>
         </section>
 
         <section>
