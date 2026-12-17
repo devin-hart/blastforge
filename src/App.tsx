@@ -19,7 +19,8 @@ import { ViewBarsPicker } from './components/ViewBarsPicker';
 import { isMidiClip } from './midi/clipboard';
 import { useGridEdits } from './components/useGridEdits';
 import {
-  addSlot, clonePattern, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
+  addSlot, clonePattern,
+  copyName, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
   removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode } from './logic/arrangement';
 import { remapPattern, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
@@ -117,7 +118,7 @@ export function App() {
       if (!clipboard) return flash('nothing to paste: copy a bar (Ctrl+C), or a MIDI item in REAPER');
       const clip = clipboard;
       const at = loopRef.current.selected;
-      run((p) => insertPatternSlot(p, at, clonePattern(clip, `${clip.name} copy`)));
+      run((p) => insertPatternSlot(p, at, clonePattern(clip, copyName(p, clip.name))));
       setSelected(at + 1);
     },
   });

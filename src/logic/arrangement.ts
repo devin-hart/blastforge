@@ -40,6 +40,19 @@ export function clonePattern(p: Pattern, name = p.name): Pattern {
   return { ...p, id: newId('pat'), name, hits: p.hits.map((h) => ({ ...h, id: newId('h') })) };
 }
 
+/**
+ * Name for a copy of `name`: "Riff" → "Riff copy" → "Riff copy 2", never "Riff copy copy".
+ * Trailing " copy" / " copy N" parts (even several, from older saves) are stripped first, and the first name not already used wins.
+ */
+export function copyName(project: Project, name: string): string {
+  const base = name.replace(/(?: copy(?: \d+)?)+$/, '');
+  const taken = new Set(project.patterns.map((p) => p.name));
+  if (!taken.has(`${base} copy`)) return `${base} copy`;
+  for (let i = 2; ; i++) {
+    if (!taken.has(`${base} copy ${i}`)) return `${base} copy ${i}`;
+  }
+}
+
 function nextPatternName(project: Project): string {
   const taken = new Set(project.patterns.map((p) => p.name));
   for (let i = project.patterns.length + 1; ; i++) {
@@ -77,7 +90,8 @@ export function ensureSlots(project: Project, index: number): Project {
 /** Independent copy of a slot's pattern, inserted after it with the same repeats/tempo. */
 export function duplicateSlot(project: Project, index: number): Project {
   const slot = slotAt(project, index);
-  const copy = clonePattern(findPattern(project, slot.patternId), `${findPattern(project, slot.patternId).name} copy`);
+  const source = findPattern(project, slot.patternId);
+  const copy = clonePattern(source, copyName(project, source.name));
   const next = insertPatternSlot(project, index, copy);
   return {
     ...next,

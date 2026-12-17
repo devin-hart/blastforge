@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  copyName,
   addSlot, deleteSlot, ensureSlots, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
   setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo,
 } from './arrangement';
@@ -119,5 +120,16 @@ describe('fillRow', () => {
     p = fillRow(p, pid, 'kick', 'clear');
     expect(rowSteps(p, pid, 'kick')).toEqual([]);
     expect(fillRow(p, pid, 'kick', 'clear')).toBe(p);
+  });
+
+  it('copies are named "X copy", "X copy 2", … never "X copy copy"', () => {
+    let p = createProject();
+    const first = findPattern(p, p.arrangement[0].patternId).name;
+    p = duplicateSlot(p, 0); // copy of the original
+    p = duplicateSlot(p, 1); // copy of the copy
+    p = duplicateSlot(p, 0); // another copy of the original
+    const names = p.arrangement.map((s) => findPattern(p, s.patternId).name);
+    expect(names).toEqual([first, `${first} copy 3`, `${first} copy`, `${first} copy 2`]);
+    expect(copyName(p, 'drums-ok copy copy copy')).toBe('drums-ok copy');
   });
 });
