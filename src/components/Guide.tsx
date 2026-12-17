@@ -59,7 +59,8 @@ export function Guide() {
 
         <section>
           <h3>Presets</h3>
-          <p>Click a preset to load that beat into the selected bar. It replaces what's there (you'll be asked first).</p>
+          <p>Not sure which one fits? Click <strong>▶</strong> next to a preset to hear it loop at the selected bar's tempo. Nothing changes until you pick it; click <strong>■</strong> to stop. Hover a preset's name for a short description of how it sounds.</p>
+          <p>Click a preset's name to load that beat into the selected bar. It replaces what's there (you'll be asked first).</p>
           <p><strong>[+ save bar]</strong> keeps the current bar as your own preset under <strong>Yours</strong>, saved in this browser.</p>
         </section>
 
