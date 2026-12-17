@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultTracks } from './drumMaps';
-import { buildPreset, PRESETS } from './presets';
+import { buildPreset, PRESET_CATEGORIES, PRESETS } from './presets';
 import { stepsCount } from '../logic/timing';
 
 const trackIds = new Set(defaultTracks().map((t) => t.id));
@@ -8,8 +8,26 @@ const steps = (hits: { trackId: string; stepIndex: number }[], track: string) =>
   hits.filter((h) => h.trackId === track).map((h) => h.stepIndex).sort((a, b) => a - b);
 
 describe('presets', () => {
-  it('has the 8 SPEC presets', () => {
-    expect(PRESETS).toHaveLength(8);
+  it('has the 28 SPEC presets, each with a unique id and a known category', () => {
+    expect(PRESETS).toHaveLength(28);
+    expect(new Set(PRESETS.map((p) => p.id)).size).toBe(PRESETS.length);
+    for (const p of PRESETS) expect(PRESET_CATEGORIES).toContain(p.category);
+  });
+
+  it('no two presets build identical hits on their default grid', () => {
+    const key = (p: (typeof PRESETS)[number]) => {
+      const c = buildPreset(p, p.subdivisions[0]);
+      return `${c.timeSignature}|${c.subdivision}|` + c.hits.map((h) => `${h.trackId}@${h.stepIndex}`).sort().join(',');
+    };
+    expect(new Set(PRESETS.map(key)).size).toBe(PRESETS.length);
+  });
+
+  it('no preset puts two hits on the same row and step (except flam grace notes)', () => {
+    for (const p of PRESETS) for (const sub of p.subdivisions) {
+      const hits = buildPreset(p, sub).hits;
+      const keys = hits.map((h) => `${h.trackId}@${h.stepIndex}@${h.microTimingOffset}`);
+      expect(new Set(keys).size, `${p.name} @ ${sub}`).toBe(keys.length);
+    }
   });
 
   for (const preset of PRESETS) {

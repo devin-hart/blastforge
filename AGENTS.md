@@ -27,7 +27,9 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `src/logic/project.ts` | Project factory, `migrate()` + `validateProject()`, cell helpers, velocity tiers. |
 | `src/logic/edits.ts` | Pure edit functions (setCell, remapPattern, tempo, mute/solo). |
 | `src/logic/arrangement.ts` | Slot/pattern-library edits (add, duplicate, link, reorder, repeats, slot tempo) + row fills. |
-| `src/data/presets.ts` | The 8 factory presets as builders per subdivision. |
+| `src/data/presets.ts` | Preset type, categories, the 8 original presets, `buildPreset`. `PRESETS` = these + `morePresets.ts` (20 more). |
+| `src/logic/preview.ts` | `previewProject`: throwaway one-bar project for the preset ▶ preview (song untouched). |
+| `src/logic/pasteClip.ts` | `insertClip`: a clip pasted from REAPER goes in after the selected bar, tempos kept. |
 | `src/logic/render.ts` | Project → absolute notes + tempo map. Shared by audio and export; humanize hooks in here. |
 | `src/logic/history.ts` | Store with grouped undo/redo snapshots; `cancelGroup` discards a live-preview group. |
 | `src/logic/humanizer.ts` | Seeded clipped-Gaussian humanize offsets (called from render.ts only). |
@@ -39,7 +41,7 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `src/midi/clipboard.ts` | "Copy for Reaper" clipboard text (magic line, title, base64 .mid). |
 | `public/reaper/BlastForge_paste.lua` | REAPER ReaScript (Lua 5.4, needs SWS) that pastes that text as a MIDI item. Can't be tested in CI: check it with `lua5.4` and a stubbed `reaper` table. |
 | `src/midi/importer.ts` | `.mid` → Project (per-bar grid, micro offsets, repeat merging, unmapped rows). |
-| `src/components/` | StepGrid, VelocityLane, TimingLane (early/late per hit; `LaneModeToggle` switches the two), TransportBar, BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal, PresetSection (+ SavePresetModal), ShareLinkModal (clipboard fallback for links and Reaper clips), Guide ("How it works"; keep it in sync when UI labels change); hooks `useBarView` (which song bars the grid shows side by side, 1/2/4, placeholders past the end), `useGridEdits` (cell writes by bar + click-to-hear), `useProject`, `useProjectFiles` (import/save/load/drop/share links), `useUserPresets`, `usePlayback` (engine + playhead/follow), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
+| `src/components/` | StepGrid, VelocityLane, TimingLane (early/late per hit; `LaneModeToggle` switches the two), TransportBar (`FileBar` card at the top; `PlaybackStrip` play/BPM row at the top of the editor card, above presets and grid), BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal, PresetSection (+ SavePresetModal), ShareLinkModal (clipboard fallback for links and Reaper clips), Guide ("How it works"; keep it in sync when UI labels change); hooks `useBarView` (which song bars the grid shows side by side, 1/2/4, placeholders past the end), `useGridEdits` (cell writes by bar + click-to-hear), `useProject`, `useProjectFiles` (import/save/load/drop/share links), `useUserPresets`, `usePlayback` (engine + playhead/follow + preset preview), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
 | `src/styles.css`, `src/song.css`, `src/modal.css` | Base/grid; timeline/presets/menu; dialogs, humanize, drop overlay. |
 | `scripts/fetch-samples.sh` | Sample download/convert pipeline; writes `public/samples/manifest.json`. Cache in `scripts/.cache/` (gitignored). |
 | `CREDITS.md` | Sample attribution (required by CC-BY). |

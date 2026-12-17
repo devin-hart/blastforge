@@ -49,7 +49,10 @@
 .field input.name-input { width: 13em; font-family: var(--type); }
 
 /* ---------- Presets ---------- */
-.presets { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; padding: 0.55rem 1rem; }
+.presets { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; padding: 0.6rem 0; margin: 0.6rem 0 0.8rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.preset-item { display: inline-flex; align-items: baseline; gap: 0.2rem; }
+.link-btn.preset-listen { font-size: 0.72rem; padding: 0 0.1rem; color: var(--muted); }
+.link-btn.preset-listen.on, .link-btn.preset-listen:hover, .link-btn.preset-listen:focus-visible { color: var(--link); }
 .preset-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.7rem; }
 .link-btn.preset { font-size: 0.92rem; padding: 0; }
 
@@ -79,7 +82,7 @@
 .slot-actions { display: flex; gap: 0.2rem 0.8rem; flex-wrap: wrap; }
 
 /* ---------- Multi-bar grid ---------- */
-.view-bars { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.8rem; margin: 0 0 0.6rem; }
+.view-bars { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.8rem; margin: 0 0 0 auto; }
 .view-bars .link-btn { color: var(--muted); font-size: 0.95rem; white-space: nowrap; }
 .view-bars .link-btn.active { color: var(--link); }
 .muted-note { color: var(--muted); font-size: 0.85rem; }

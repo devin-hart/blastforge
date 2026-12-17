@@ -1,9 +1,10 @@
-interface Props {
+import type { ComponentChildren } from 'preact';
+
+interface PlaybackProps {
   playing: boolean;
   loading: boolean;
   tempo: number;
   loopBar: boolean;
-  excludeMuted: boolean;
   /** 'song' | 'bar' | null — where humanize is active for the selected bar. */
   humanizeScope: 'song' | 'bar' | null;
   onTogglePlay: () => void;
@@ -11,6 +12,69 @@ interface Props {
   onTempoEnd: () => void;
   onLoopBar: (loop: boolean) => void;
   onHumanize: () => void;
+  /** Extra controls at the end of the row (the bars-shown picker). */
+  children?: ComponentChildren;
+}
+
+/** Play / BPM / loop-or-song / humanize, at the top of the editor card right above the grid. */
+export function PlaybackStrip(props: PlaybackProps) {
+  return (
+    <div class="transport transport-row">
+      <button
+        type="button"
+        class={`play ${props.playing ? 'is-playing' : ''}`}
+        onClick={props.onTogglePlay}
+        disabled={props.loading}
+        aria-pressed={props.playing}
+      >
+        {props.loading ? '[ loading ]' : props.playing ? '[ stop ]' : '[ play ]'}
+      </button>
+
+      <div class="tempo-group">
+        <label class="field">
+          <span>BPM</span>
+          <input
+            type="number"
+            min={20}
+            max={400}
+            value={props.tempo}
+            onChange={(e) => {
+              props.onTempo(Number((e.target as HTMLInputElement).value));
+              props.onTempoEnd();
+            }}
+          />
+        </label>
+        <input
+          class="bpm-slider"
+          type="range"
+          min={60}
+          max={320}
+          value={props.tempo}
+          aria-label="Tempo"
+          onInput={(e) => props.onTempo(Number((e.target as HTMLInputElement).value))}
+          onChange={props.onTempoEnd}
+        />
+      </div>
+
+      <div class="mode-toggle" role="group" aria-label="What Play plays">
+        <button type="button" class={`link-btn ${props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(true)} aria-pressed={props.loopBar} title="Play repeats the selected bar">
+          [loop bar]
+        </button>
+        <button type="button" class={`link-btn ${!props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(false)} aria-pressed={!props.loopBar} title="Play runs through the whole song">
+          [play song]
+        </button>
+      </div>
+
+      <button type="button" class={`link-btn humanize-btn ${props.humanizeScope ? 'on' : ''}`} onClick={props.onHumanize} title="Add small, natural timing and velocity variations">
+        [humanize{props.humanizeScope ? ` · ${props.humanizeScope}` : ''}]
+      </button>
+      {props.children}
+    </div>
+  );
+}
+
+interface FileProps {
+  excludeMuted: boolean;
   onExcludeMuted: (v: boolean) => void;
   onExport: () => void;
   onCopyReaper: () => void;
@@ -20,61 +84,10 @@ interface Props {
   onImportMid: () => void;
 }
 
-/** Top card: playback row, then "get it out" (export/share) and "project" (save/open/import) groups. */
-export function TransportBar(props: Props) {
+/** Top card: "get it out" (export/share) and "project" (save/open/import). */
+export function FileBar(props: FileProps) {
   return (
     <div class="transport dh-card">
-      <div class="transport-row">
-        <button
-          type="button"
-          class={`play ${props.playing ? 'is-playing' : ''}`}
-          onClick={props.onTogglePlay}
-          disabled={props.loading}
-          aria-pressed={props.playing}
-        >
-          {props.loading ? '[ loading ]' : props.playing ? '[ stop ]' : '[ play ]'}
-        </button>
-
-        <div class="tempo-group">
-          <label class="field">
-            <span>BPM</span>
-            <input
-              type="number"
-              min={20}
-              max={400}
-              value={props.tempo}
-              onChange={(e) => {
-                props.onTempo(Number((e.target as HTMLInputElement).value));
-                props.onTempoEnd();
-              }}
-            />
-          </label>
-          <input
-            class="bpm-slider"
-            type="range"
-            min={60}
-            max={320}
-            value={props.tempo}
-            aria-label="Tempo"
-            onInput={(e) => props.onTempo(Number((e.target as HTMLInputElement).value))}
-            onChange={props.onTempoEnd}
-          />
-        </div>
-
-        <div class="mode-toggle" role="group" aria-label="What Play plays">
-          <button type="button" class={`link-btn ${props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(true)} aria-pressed={props.loopBar} title="Play repeats the selected bar">
-            [loop bar]
-          </button>
-          <button type="button" class={`link-btn ${!props.loopBar ? 'active' : ''}`} onClick={() => props.onLoopBar(false)} aria-pressed={!props.loopBar} title="Play runs through the whole song">
-            [play song]
-          </button>
-        </div>
-
-        <button type="button" class={`link-btn humanize-btn ${props.humanizeScope ? 'on' : ''}`} onClick={props.onHumanize} title="Add small, natural timing and velocity variations">
-          [humanize{props.humanizeScope ? ` · ${props.humanizeScope}` : ''}]
-        </button>
-      </div>
-
       <div class="transport-files">
         <div class="file-group">
           <span class="section-title">Get it out</span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AudioEngine } from '../audio/engine';
 import type { Store } from '../logic/history';
 import { findPattern } from '../logic/project';
+import type { Project } from '../types/sequencer';
 import { locateTick } from '../logic/render';
 import { TICKS_PER_STEP } from '../logic/timing';
 
@@ -26,11 +27,14 @@ export function usePlayback({ store, loopRange, onSlotChange, onError }: Options
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
   const [playhead, setPlayhead] = useState<Playhead | null>(null);
+  /** Key of the preset being previewed (engine is looping a throwaway project), or null. */
+  const [previewing, setPreviewing] = useState<string | null>(null);
   const cb = useRef({ loopRange, onSlotChange, onError });
   cb.current = { loopRange, onSlotChange, onError };
 
   engine.onError = (err) => {
     setPlaying(false);
+    setPreviewing(null);
     cb.current.onError(err.message);
   };
 
@@ -77,7 +81,10 @@ export function usePlayback({ store, loopRange, onSlotChange, onError }: Options
   };
 
   const togglePlay = () => {
-    if (engine.isPlaying) {
+    if (previewing !== null) { // Play during a preview starts the song instead of stopping
+      engine.stop();
+      setPreviewing(null);
+    } else if (engine.isPlaying) {
       engine.stop();
       setPlaying(false);
       return;
@@ -97,11 +104,38 @@ export function usePlayback({ store, loopRange, onSlotChange, onError }: Options
       );
   };
 
+  /**
+   * Loop `getProject()` (a throwaway project from previewProject) instead of the song; same key
+   * again stops it. The grid shows no playhead meanwhile, since it isn't the song playing.
+   */
+  const preview = (key: string, getProject: () => Project) => {
+    unlock();
+    if (engine.isPlaying) {
+      engine.stop();
+      setPlaying(false);
+    }
+    if (previewing === key) {
+      setPreviewing(null);
+      return;
+    }
+    setPreviewing(key);
+    engine.play(getProject).catch((err) => {
+      setPreviewing(null);
+      cb.current.onError(String(err instanceof Error ? err.message : err));
+    });
+  };
+
+  const stopPreview = () => {
+    if (previewing === null) return;
+    engine.stop();
+    setPreviewing(null);
+  };
+
   /** Play one drum now so a grid click is audible. Errors are reported, not thrown. */
   const audition = (trackId: string, sampleKey: string, velocity: number) => {
     if (sampleKey === '') return;
     engine.audition(trackId, sampleKey, velocity).catch((err) => cb.current.onError(String(err instanceof Error ? err.message : err)));
   };
 
-  return { playing, loading, playhead, togglePlay, unlock, audition };
+  return { playing, loading, playhead, togglePlay, unlock, audition, previewing, preview, stopPreview };
 }

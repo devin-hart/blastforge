@@ -4,7 +4,7 @@ import { downloadBlob, projectFromJson, projectToJson, safeFileName } from '../l
 import { decodeShare, encodeShare, isShareHash, LONG_LINK } from '../logic/share';
 import { decodeMidiClip, encodeMidiClip } from '../midi/clipboard';
 import { insertClip } from '../logic/pasteClip';
-import { exportMidi } from '../midi/exporter';
+import { downloadMidi, exportMidi } from '../midi/exporter';
 import { importMidi } from '../midi/importer';
 import type { Project } from '../types/sequencer';
 import { ShareLinkModal } from './ShareLinkModal';
@@ -172,6 +172,13 @@ export function useProjectFiles({ store, confirm, fail, flash, onReplaced }: Opt
       } catch (err) {
         opts.current.fail(err);
         return null;
+      }
+    },
+    exportMid: (excludeMuted: boolean) => {
+      try {
+        downloadMidi(store.get(), { excludeMuted });
+      } catch (err) {
+        opts.current.fail(err);
       }
     },
     /** Exported MIDI as clipboard text for public/reaper/BlastForge_paste.lua. */

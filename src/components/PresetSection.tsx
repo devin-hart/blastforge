@@ -1,10 +1,11 @@
 import { useState } from 'preact/hooks';
 import { buildPreset, type Preset } from '../data/presets';
 import { renamePattern, replacePatternContent } from '../logic/arrangement';
-import type { Edit } from '../logic/history';
+import type { Edit, Store } from '../logic/history';
+import { previewProject } from '../logic/preview';
 import type { UserPreset } from '../logic/persistence';
 import { newId } from '../logic/project';
-import type { Pattern, Project } from '../types/sequencer';
+import type { Hit, Pattern, Project } from '../types/sequencer';
 import { PresetPanel } from './PresetPanel';
 import { SavePresetModal } from './SavePresetModal';
 import type { ConfirmOptions } from './useConfirm';
@@ -17,10 +18,16 @@ interface Props {
   confirm: (opts: ConfirmOptions) => Promise<boolean>;
   flash: (msg: string) => void;
   fail: (err: unknown) => void;
+  store: Store;
+  selected: number;
+  /** From usePlayback: key of the preset playing as a preview, or null. */
+  previewing: string | null;
+  preview: (key: string, getProject: () => Project) => void;
+  stopPreview: () => void;
 }
 
 /** Built-in + user presets for the selected bar's pattern, with confirm-before-replace. */
-export function PresetSection({ project, pattern, run, confirm, flash, fail }: Props) {
+export function PresetSection({ project, pattern, run, confirm, flash, fail, store, selected, previewing, preview, stopPreview }: Props) {
   const user = useUserPresets(fail);
   const [saving, setSaving] = useState(false);
 
@@ -40,7 +47,16 @@ export function PresetSection({ project, pattern, run, confirm, flash, fail }: P
     });
   };
 
+  const userHits = (preset: UserPreset): Hit[] => {
+    const known = new Set(project.tracks.map((t) => t.id));
+    return preset.hits.filter((h) => known.has(h.trackId)).map((h) => ({ ...h, id: newId('h') }));
+  };
+  // Read live each scheduler tick, so tempo / mute changes apply while it plays.
+  const listen = (key: string, content: Pick<Pattern, 'timeSignature' | 'subdivision' | 'hits'>) =>
+    preview(key, () => previewProject(store.get(), Math.min(selected, store.get().arrangement.length - 1), content));
+
   const applyPreset = async (preset: Preset) => {
+    stopPreview();
     if (!(await confirmReplace(preset.name))) return;
     const content = buildPreset(preset, pattern.subdivision);
     run((p) => {
@@ -51,9 +67,9 @@ export function PresetSection({ project, pattern, run, confirm, flash, fail }: P
   };
 
   const applyUser = async (preset: UserPreset) => {
+    stopPreview();
     if (!(await confirmReplace(preset.name))) return;
-    const known = new Set(project.tracks.map((t) => t.id));
-    const hits = preset.hits.filter((h) => known.has(h.trackId)).map((h) => ({ ...h, id: newId('h') }));
+    const hits = userHits(preset);
     run((p) => replacePatternContent(p, pattern.id, { timeSignature: preset.timeSignature, subdivision: preset.subdivision, hits }));
     const skipped = preset.hits.length - hits.length;
     if (skipped) flash(`${skipped} hit(s) skipped: their rows aren't in this song`);
@@ -72,6 +88,9 @@ export function PresetSection({ project, pattern, run, confirm, flash, fail }: P
     <>
       <PresetPanel
         onApply={applyPreset}
+        previewing={previewing}
+        onPreview={(p) => listen(`p:${p.id}`, buildPreset(p, pattern.subdivision))}
+        onPreviewUser={(p) => listen(`u:${p.id}`, { timeSignature: p.timeSignature, subdivision: p.subdivision, hits: userHits(p) })}
         userPresets={user.presets}
         onApplyUser={applyUser}
         onSaveUser={() => setSaving(true)}

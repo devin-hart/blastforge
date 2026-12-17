@@ -6,6 +6,7 @@ Browser-based black metal drum step sequencer. Programs, humanizes and round-tri
 Zero-backend web app that lets anyone program extreme metal drum parts (blasts, skank beats, triplet grooves, fills) on a step grid, preview them with real acoustic samples, humanize them non-destructively, and export DAW-ready `.mid` (or re-import existing `.mid` without losing feel).
 
 ## Current Status
+- **Presets + layout** (2026-12-16). 28 presets in 5 groups, each with a ▶ preview that loops it at the selected bar's tempo without touching the song; play/BPM row moved from the top card to just above the presets and grid. 129 Vitest tests pass; build passes; preview and layout checked in the browser (sound not listened to).
 - **Live at https://drums.dirthaven.net** (2026-12-12, Vercel, auto-deploys `main`). Checked live: current build served over HTTPS, manifest + 52 samples load (audio/ogg), playback runs, share link generated on the live origin opens the same song in a fresh tab, no console errors.
 - **Phase 5 done — roadmap complete** (2026-12-12). Working: `[copy link]` puts the song in the URL fragment (`#s=`, compact format + deflate-raw + base64url; dirt_haven 431 chars, KVLT ~1.7k); opening a link (page load or hash change) confirms before replacing a non-empty song, is undoable, and clears the fragment; damaged/cut-off/newer links show clear errors. Humanizer re-keyed so shared songs keep their exact feel. 85 Vitest tests pass; build passes; browser click-through done.
 - **Phase 4 done** (2026-12-12). Working: velocity-layered preview (52 samples, 4 layers × 2 takes for kick/snare, round-robin, (v/top)² gain); `.mid` import via button or drag-and-drop (replaces song after confirm, undoable), verified identical round-trip on both `drum-maker` files; debounced localStorage autosave with restore on open and loud fallback for unreadable sessions; user presets ("Yours" group, save/apply/delete); `.json` project save/load. 80 Vitest tests pass; build passes; browser click-through done.
@@ -13,7 +14,6 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 - **Phase 2 done** (2026-12-12). Working: song timeline (add/duplicate/delete/reorder bars, repeats, per-bar tempo, pattern linking with ⧉ marker, rename), loop-bar vs play-song with follow and seamless mode switching, 8 presets, row fill menu, undo/redo + bar copy/paste shortcuts, multi-bar export with tempo/meter changes. 50 Vitest tests pass; build passes; browser click-through done.
 - **Phase 1 done** (2026-12-12). Working: 14-track grid (click cycle, right/alt-clear, drag paint with gap fill), velocity lane (drag with interpolation), play/stop with lookahead scheduler (verified sample-exact intervals, smooth mid-play tempo changes), BPM, meter, subdivision remap with confirm, mute/solo, `.mid` export (Type 1, ch 10), Space play/stop, undo store.
 - Not yet verified: Safari `.ogg` decoding; touch devices; how humanized playback *sounds* (schedule verified, not listened to).
-- Not deployed. Needs a Vercel project + `drums.dirthaven.net` domain (user).
 
 ## Next Step
 - Roadmap done. Open items: listen-test velocity layers + humanize, Safari `.ogg`, touch devices. Then pick from the Backlog.
@@ -190,6 +190,32 @@ src/App.tsx
 | Mid-Tempo Stomp | 16 | Kick 0–15; Snare 4,12; China 0,4,8,12. |
 | Descending Tom Roll | 16 | High Tom 0–3, Mid 4–7, Floor 8–11; Snare 12–15 with flam grace note (−20 tick microTiming, vel 60) on 12; Crash on 15. |
 
+Groups (2026-12-16): Blast Beat · Double Bass (Mid-Tempo Stomp moved here) · Groove · Slow / Atmospheric (6/8 Atmospheric Tremolo moved here) · Fill. Every preset has a one-line `feel` shown on hover, written for non-drummers.
+
+Added 2026-12-16 (`src/data/morePresets.ts`; 4/4 @ 16 unless noted):
+| Preset | Group | Pattern |
+| :--- | :--- | :--- |
+| Gravity Blast | Blast | 32 only. Snare every step (116/92), kick every 4th step, China 0. |
+| Double-Bass Blast | Blast | 16/32. Kick every step, Snare odd, Ride even, China 0. |
+| Snare-Led Blast | Blast | 16/32. Snare even, Kick odd, Crash on every beat. |
+| Gallop | Double Bass | Kick 0,2,3 per beat; Snare 4,12; China on beats. |
+| Reverse Gallop | Double Bass | Kick 0,1,2 per beat; Snare 4,12; Ride on beats. |
+| Triplet Double Bass | Double Bass | 16T (24 steps). Kick every step; Snare 6,18; Ride on beats; Crash 0. |
+| Kick Bursts | Double Bass | Kick 0–3, 8–11; Snare 4,12; Ride 8ths; Crash 0. |
+| D-Beat | Groove | Kick 0,6,8; Snare 4,12; Crash 8ths. |
+| Rock Drive | Groove | Kick 0,8,10; Snare 4,12; closed Hat 8ths, open Hat 14. |
+| Tom Groove | Groove | Floor Tom 8ths; Kick 0,8; Snare 4,12; High Tom 14,15. |
+| Doom Half-Time | Slow | Kick 0,6; Crash 0; Snare 8; Ride 4,8,12. |
+| Funeral Crawl | Slow | 8/16. Kick + Crash on 1, Snare on 3, Floor Tom on 4. |
+| 3/4 Waltz | Slow | 3/4, 16/8. Kick + Crash on 1, Snare on 2 and 3, Ride on beats. |
+| 12/8 Tribal Toms | Slow | 12/8 (24 steps). Floor 0,6,12,18; Mid 3,9,15,21; Kick 0,12; High 22,23. |
+| Snare Roll Build | Fill | Snare all 16 steps, vel 60→127; Kick on beats. |
+| 32nd Snare Roll | Fill | 32 only. Snare 16ths for beats 1–2, 32nds for 3–4, vel 70→127; Kick on beats. |
+| Unison Stops | Fill | Kick+Snare+Crash on 0,6,12; Snare 14,15. |
+| Ending Hit | Fill | 16/8/32. Kick, Snare, Crash, China on step 0 only. |
+| Tom Triplet Run | Fill | 16T. High 0–5, Mid 6–11, Floor 12–17, Snare 18–23 rising; Kick on beats. |
+| Half-Bar Tom Fill | Fill | Kick 0, Snare 4, Ride 8ths for beats 1–2; High 8,9, Mid 10,11, Floor 12–15; Kick 8,12. |
+
 ## Roadmap
 1. **Core:** types, GM map, store with undo history, sample pipeline, audio engine, StepGrid + VelocityLane, TransportBar (play/stop, BPM, subdivision, velocity cycling), **basic `.mid` export** (§7), Vitest set up with timing + export tests.
 2. **Arrangement & presets:** pattern library, BarTimeline (slots, repeats, slot tempo, reorder, loop slot), 8 presets, row fill menu, shortcuts (Ctrl/Cmd+Z/Shift+Z, Ctrl/Cmd+C/V). *(Space play/stop shipped early in Phase 1.)* Export covers the full arrangement + tempo changes.
@@ -253,6 +279,8 @@ src/App.tsx
 - 2026-12-12 — Added ride bell, hat pedal, crash 2, splash rows. Dropped "China choke" from Tom Roll preset (not expressible on a grid).
 - 2026-12-12 — Export: Type 1, channel 10, 60-tick notes, muted tracks included by default.
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.
+- 2026-12-16 — Preset ▶ preview plays a throwaway one-bar project (`previewProject`) through the same engine, at the selected bar's effective tempo with the song's mutes and humanize; the song isn't touched and the grid shows no playhead. Play during a preview starts the song; applying a preset stops the preview. (User: can't judge a drum part until hearing it.)
+- 2026-12-16 — Layout: play/BPM/loop/humanize + bars-shown moved into the editor card above presets and grid; export/project buttons stay in a top card (user: transport should sit by the grid).
 
 ## Dead Ends
 - (none yet)

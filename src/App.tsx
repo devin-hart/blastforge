@@ -5,7 +5,7 @@ import { HumanizeModal } from './components/HumanizeModal';
 import { PresetSection } from './components/PresetSection';
 import { RowFillMenu } from './components/RowFillMenu';
 import { StepGrid } from './components/StepGrid';
-import { TransportBar } from './components/TransportBar';
+import { FileBar, PlaybackStrip } from './components/TransportBar';
 import { usePlayback } from './components/usePlayback';
 import { useShortcuts } from './components/useShortcuts';
 import { useConfirm } from './components/useConfirm';
@@ -26,7 +26,6 @@ import { createStore, type Edit } from './logic/history';
 import { loadSession, saveSession } from './logic/persistence';
 import { createProject, findPattern } from './logic/project';
 import { SUBDIVISION_LABELS } from './logic/timing';
-import { downloadMidi } from './midi/exporter';
 import type { Pattern, Subdivision, TimeSignature } from './types/sequencer';
 
 const session = loadSession();
@@ -88,7 +87,7 @@ export function App() {
 
   const files = useProjectFiles({ store, confirm, fail, flash, onReplaced: () => setSelected(0) });
 
-  const { playing, loading, playhead, togglePlay, unlock, audition } = usePlayback({
+  const { playing, loading, playhead, togglePlay, unlock, audition, previewing, preview, stopPreview } = usePlayback({
     store,
     // [loop bar] loops every bar on screen, so you hear what you see.
     loopRange: () => {
@@ -157,31 +156,15 @@ export function App() {
         <p class="tagline">black metal drum sequencer · program, preview, export MIDI</p>
       </header>
 
-      <TransportBar
-        playing={playing}
-        loading={loading}
-        tempo={project.tempo}
+      <FileBar
         excludeMuted={excludeMuted}
-        onTogglePlay={togglePlay}
-        onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
-        onTempoEnd={() => store.endGroup()}
-        loopBar={loopBar}
-        onLoopBar={setLoopBar}
         onExcludeMuted={setExcludeMuted}
-        humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
-        onHumanize={() => setHumanizeOpen(true)}
         onImportMid={files.importMid}
         onSaveJson={files.saveJson}
         onLoadJson={files.loadJson}
         onCopyLink={files.copyLink}
         onCopyReaper={() => files.copyForReaper(excludeMuted)}
-        onExport={() => {
-          try {
-            downloadMidi(store.get(), { excludeMuted });
-          } catch (err) {
-            fail(err);
-          }
-        }}
+        onExport={() => files.exportMid(excludeMuted)}
       />
 
       {error && (
@@ -225,10 +208,22 @@ export function App() {
         }}
       />
 
-      <PresetSection project={project} pattern={pattern} run={run} confirm={confirm} flash={flash} fail={fail} />
-
       <section class="dh-card editor">
-        <ViewBarsPicker viewBars={view.viewBars} onChange={view.setViewBars} />
+        <PlaybackStrip
+          playing={playing}
+          loading={loading}
+          tempo={project.tempo}
+          onTogglePlay={togglePlay}
+          onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
+          onTempoEnd={() => store.endGroup()}
+          loopBar={loopBar}
+          onLoopBar={setLoopBar}
+          humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
+          onHumanize={() => setHumanizeOpen(true)}
+        >
+          <ViewBarsPicker viewBars={view.viewBars} onChange={view.setViewBars} />
+        </PlaybackStrip>
+        <PresetSection {...{ project, pattern, run, confirm, flash, fail, store, selected, previewing, preview, stopPreview }} />
         <StepGrid
           segments={view.segments}
           tracks={project.tracks}
