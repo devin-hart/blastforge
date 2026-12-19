@@ -52,7 +52,9 @@
 .slot.add:hover .slot-idx { color: var(--link); border-color: var(--link); }
 
 /* this bar: fields in a uniform grid, label above each control */
-.bar-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.9rem 1.2rem; align-items: end; font-family: var(--type); }
+/* as many 130px fields per row as fit, never more than 4: 4 on desktop, 2-3 on tablets, 2 on phones.
+   The max() is the column width at exactly 4 per row, so it acts as a cap. */
+.bar-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc((100% - 3 * 1.2rem) / 4)), 1fr)); gap: 0.9rem 1.2rem; align-items: end; font-family: var(--type); }
 .bar-fields .field { flex-direction: column; align-items: stretch; gap: 0.2rem; }
 .bar-fields .field input, .bar-fields .field select { width: 100%; }
 .bar-fields .check { align-self: end; padding-bottom: 0.2rem; }
@@ -63,9 +65,13 @@
 .field input.name-input { font-family: var(--type); }
 
 /* ---------- Presets ---------- */
-/* one column per category, label on top, presets listed down it */
-.presets { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem 1.5rem; }
-.preset-item { display: inline-flex; align-items: baseline; gap: 0.2rem; }
+/* one column per category, label on top, presets listed down it. As many 190px columns as fit
+   (the longest name, "[6/8 Atmospheric Tremolo]", is ~190px): 6 on desktop, 4 at 1024, 3 at 768.
+   auto-fit, not auto-fill, so a wide screen stretches the 6 categories instead of adding empty columns. */
+.presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem 1.5rem; }
+.preset-item { display: inline-flex; align-items: baseline; gap: 0.2rem; max-width: 100%; }
+/* a name wider than its column ends in … instead of running into the next one */
+.preset-item .link-btn.preset { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .link-btn.preset-listen { font-size: var(--fs-meta); padding: 0 0.1rem; color: var(--muted); }
 .link-btn.preset-listen.on, .link-btn.preset-listen:hover, .link-btn.preset-listen:focus-visible { color: var(--link); }
 .preset-group { display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; min-width: 0; }

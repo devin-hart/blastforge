@@ -210,8 +210,8 @@ button:disabled { cursor: progress; opacity: 0.6; }
 
   /* .app prefix: song.css loads after this file and would otherwise win */
   .app .transport-files, .app .timeline { grid-template-columns: minmax(0, 1fr); }
+  /* phones: force 2 preset columns (names truncate rather than drop to one long list) */
   .app .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .app .bar-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .play { width: auto; margin-right: 0.6rem; }
 
   .track-label { gap: 1px; padding-right: 3px; }
