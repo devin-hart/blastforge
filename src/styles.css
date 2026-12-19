@@ -16,6 +16,24 @@
 
 .app { max-width: 1800px; }
 
+/* ---------- Bands: no boxes. Sections are separated by space and one hairline,
+   and every leading label hangs in the same gutter as the track names (--label-w),
+   so the whole page shares one left edge with the grid. ---------- */
+.band { padding: 1.1rem 0 1.2rem; border-top: 1px solid var(--rule); }
+.band:first-of-type { border-top: 0; }
+.transport-files > .file-group:first-child > .section-title,
+.timeline-head > .section-title,
+.slot-detail > .this-bar,
+.preset-group > .section-title {
+  flex: none;
+  width: var(--label-w);
+  margin: 0;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+/* second row of "this bar" starts on the content edge too */
+.slot-detail > .row-break + * { margin-left: var(--label-w); }
+
 /* ---------- Transport ---------- */
 .transport { font-family: var(--type); }
 .transport-row, .file-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
@@ -37,13 +55,13 @@ button:disabled { cursor: progress; opacity: 0.6; }
   border: none;
   padding: 0.2rem 0;
   font-family: var(--type);
-  color: var(--link);
-  min-width: 7.5em;
+  color: var(--fg-strong);
+  width: var(--label-w);
   text-align: left;
-  font-size: var(--fs-heading);
+  font-size: var(--fs-display);
+  line-height: 1;
 }
-.play.is-playing { color: var(--fg-strong); }
-.play:hover { color: var(--fg-strong); }
+.play.is-playing, .play:hover { color: var(--link); }
 
 .field { display: flex; align-items: center; gap: 0.45rem; }
 .field span { color: var(--muted); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.08em; }
@@ -52,7 +70,7 @@ button:disabled { cursor: progress; opacity: 0.6; }
 .bpm-slider { width: 160px; }
 
 /* ---------- Grid ---------- */
-.editor { padding: 0.75rem; }
+.editor { padding-bottom: 0.6rem; }
 .grid-scroll { overflow-x: auto; }
 
 .grid, .lane {
@@ -151,7 +169,7 @@ button:disabled { cursor: progress; opacity: 0.6; }
 .lane {
   margin-top: 0.6rem;
   height: 90px;
-  border-top: 1px solid var(--panel-border);
+  border-top: 1px solid var(--rule);
 }
 .lane-label {
   display: flex;

@@ -117,7 +117,8 @@
   list-style: none;
 }
 .guide-summary::-webkit-details-marker { display: none; }
-.guide-toggle { font-size: var(--fs-control-sm); color: var(--link); margin-left: 0.6rem; }
+.guide-toggle { font-size: var(--fs-control-sm); color: var(--muted); margin-left: 0.6rem; }
+.guide-summary:hover .guide-toggle { color: var(--link); }
 .guide-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
@@ -127,9 +128,11 @@
 .guide h3 {
   font-family: var(--type);
   font-weight: normal;
-  color: var(--link);
-  font-size: var(--fs-title);
-  margin: 0.8rem 0 0.3rem;
+  color: var(--muted);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin: 1rem 0 0.35rem;
 }
 .guide p, .guide ol { margin: 0 0 0.5rem; }
 .guide ol { padding-left: 1.2rem; }

@@ -1,10 +1,12 @@
 /* ---------- Song timeline ---------- */
+/* section labels: tiny uppercase margin notes, not titles */
 .section-title {
   font-family: var(--type);
   color: var(--muted);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: var(--fs-title);
+  letter-spacing: 0.16em;
+  font-size: var(--fs-meta);
+  margin: 0;
 }
 .timeline { display: flex; flex-direction: column; gap: 0.6rem; }
 .timeline-head { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
@@ -13,22 +15,26 @@
 .mode-toggle .link-btn.active { color: var(--link); }
 .song-stats { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: var(--fs-body); }
 
-.slots { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+/* bars read as a ruler: a rule over each, red over the selected one */
+.slots { display: flex; gap: 1.2rem; overflow-x: auto; padding: 0 0 2px var(--label-w); }
 .slot {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   min-width: 110px;
   max-width: 170px;
-  padding: 0.3rem 0.55rem;
-  background: #151212;
-  border: 1px solid var(--rule);
+  padding: 0.35rem 0.1rem 0;
+  background: none;
+  border: 0;
+  border-top: 2px solid var(--rule);
+  color: var(--fg);
   text-align: left;
   font-family: var(--type);
 }
-.slot:hover { border-color: var(--muted); }
-.slot.selected { border-color: var(--link); background: rgba(196, 67, 79, 0.12); }
-.slot.playing { box-shadow: inset 0 -3px 0 var(--fg-strong); }
+.slot:hover { border-top-color: var(--muted); }
+.slot.selected { border-top-color: var(--link); }
+.slot.selected .slot-name { color: var(--link); }
+.slot.playing { border-top-color: var(--fg-strong); }
 .slot-idx { font-family: var(--mono); font-size: var(--fs-meta); color: var(--muted); }
 .slot-name { font-size: var(--fs-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .slot-meta { font-family: var(--mono); font-size: var(--fs-meta); color: var(--muted); min-height: 1em; }
@@ -36,9 +42,11 @@
   min-width: 44px;
   align-items: center;
   justify-content: center;
-  font-size: var(--fs-display);
-  color: var(--link);
+  font-size: var(--fs-title);
+  color: var(--muted);
+  border-top-style: dashed;
 }
+.slot.add:hover { color: var(--link); }
 
 .slot-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; font-family: var(--type); }
 .slot-detail .spacer { flex: 1; }
@@ -49,7 +57,8 @@
 .field input.name-input { width: 13em; font-family: var(--type); }
 
 /* ---------- Presets ---------- */
-.presets { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; padding: 0.6rem 0; margin: 0.6rem 0 0.8rem; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+/* one category per line, label in the gutter */
+.presets { display: flex; flex-direction: column; gap: 0.35rem; margin: 1.1rem 0 1.2rem; }
 .preset-item { display: inline-flex; align-items: baseline; gap: 0.2rem; }
 .link-btn.preset-listen { font-size: var(--fs-meta); padding: 0 0.1rem; color: var(--muted); }
 .link-btn.preset-listen.on, .link-btn.preset-listen:hover, .link-btn.preset-listen:focus-visible { color: var(--link); }

@@ -87,7 +87,7 @@ interface FileProps {
 /** Top card: "get it out" (export/share) and "project" (save/open/import). */
 export function FileBar(props: FileProps) {
   return (
-    <div class="transport dh-card">
+    <div class="transport band">
       <div class="transport-files">
         <div class="file-group">
           <span class="section-title">Get it out</span>

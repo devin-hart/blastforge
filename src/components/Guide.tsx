@@ -13,7 +13,7 @@ export function Guide() {
   const [open, setOpen] = useState(initialOpen);
   return (
     <details
-      class="guide dh-card"
+      class="guide band"
       id="how-it-works"
       open={open}
       onToggle={(e) => {

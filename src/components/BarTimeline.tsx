@@ -44,7 +44,7 @@ export function BarTimeline(props: Props) {
   const val = (e: Event) => Number((e.target as HTMLInputElement).value);
 
   return (
-    <div class="timeline dh-card">
+    <div class="timeline band">
       <div class="timeline-head">
         <span class="section-title">Song</span>
         <span class="song-stats">{totalBars} bar{totalBars === 1 ? '' : 's'} · {formatTime(totalSeconds)}</span>

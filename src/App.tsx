@@ -209,7 +209,7 @@ export function App() {
         }}
       />
 
-      <section class="dh-card editor">
+      <section class="band editor">
         <PlaybackStrip
           playing={playing}
           loading={loading}
