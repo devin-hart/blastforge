@@ -48,7 +48,7 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `CREDITS.md` | Sample attribution (required by CC-BY). |
 
 ## Shared styles (dh.css)
-The look comes from `https://dirthaven.net/dh.css`. **Single source: `public/dh.css` in the dirthaven.net repo.** Don't copy its rules here; change them there.
+The look comes from `https://www.dirthaven.net/dh.css`. **Single source: `public/dh.css` in the dirthaven.net repo.** Don't copy its rules here; change them there.
 - `vite.config.ts` (`dhCss` plugin) injects the `<link>` as the first stylesheet. Build → production URL. Dev → `http://localhost:4321/dh.css` if the dirthaven.net dev server is running, else production (the dev log says which). Override: `DH_CSS=<url> npm run dev`.
 - A `dh.css` change goes live here when the *site* deploys, with no deploy of this app. If this app needs a new shared rule, deploy the site first.
 - `src/styles.css` holds app-specific rules only, and beats `dh.css` on equal specificity (loads after it). The app-shell rules in `dh.css` use `:where(.app)` (zero specificity), so a plain class here always wins.

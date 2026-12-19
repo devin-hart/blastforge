@@ -281,7 +281,7 @@ Added 2026-12-16 (`src/data/morePresets.ts`; 4/4 @ 16 unless noted):
 - 2026-12-12 — Only GM map ships; Kvlt map deferred until note numbers are known.
 - 2026-12-16 — Preset ▶ preview plays a throwaway one-bar project (`previewProject`) through the same engine, at the selected bar's effective tempo with the song's mutes and humanize; the song isn't touched and the grid shows no playhead. Play during a preview starts the song; applying a preset stops the preview. (User: can't judge a drum part until hearing it.)
 - 2026-12-16 — Layout: play/BPM/loop/humanize + bars-shown moved into the editor card above presets and grid; export/project buttons stay in a top card (user: transport should sit by the grid).
-- 2026-12-19 — Base look comes from `https://dirthaven.net/dh.css` (single source in the dirthaven.net repo); `src/*.css` keep app-specific rules only. The hand-copied tokens had drifted from the site.
+- 2026-12-19 — Base look comes from `https://www.dirthaven.net/dh.css` (single source in the dirthaven.net repo); `src/*.css` keep app-specific rules only. The hand-copied tokens had drifted from the site.
 
 ## Dead Ends
 - (none yet)
