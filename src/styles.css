@@ -2,6 +2,11 @@
    The shared look (tokens, backdrop, strip, links, footer, cards, .app shell, .link-btn, .check,
    inputs, .error) comes from https://www.dirthaven.net/dh.css, injected by vite.config.ts. */
 :root {
+  /* larger app tier of the shared type scale (dh.css) */
+  --fs-body: var(--fs-md);
+  --fs-control: var(--fs-lg);
+  --fs-control-sm: var(--fs-md);
+
   /* content is max 1800px; keep it inside the strip's solid core (~68%) */
   --strip-width: 2650px;
 
@@ -27,7 +32,7 @@
 }
 .file-group { gap: 0.4rem 0.9rem; }
 .file-group .section-title { margin-right: 0.2rem; }
-.file-group .link-btn { font-size: 0.95rem; }
+.file-group .link-btn { font-size: var(--fs-control-sm); }
 
 button:disabled { cursor: progress; opacity: 0.6; }
 
@@ -40,13 +45,13 @@ button:disabled { cursor: progress; opacity: 0.6; }
   color: var(--link);
   min-width: 7.5em;
   text-align: left;
-  font-size: 1.25rem;
+  font-size: var(--fs-heading);
 }
 .play.is-playing { color: var(--fg-strong); }
 .play:hover { color: var(--fg-strong); }
 
 .field { display: flex; align-items: center; gap: 0.45rem; }
-.field span { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.field span { color: var(--muted); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.08em; }
 .field input[type="number"] { width: 4.5em; }
 .check { gap: 0.35rem; }
 .bpm-slider { width: 160px; }
@@ -66,7 +71,7 @@ button:disabled { cursor: progress; opacity: 0.6; }
 .grid-corner, .step-num { height: 20px; }
 .step-num {
   font-family: var(--mono);
-  font-size: 0.7rem;
+  font-size: var(--fs-meta);
   color: var(--muted);
   padding-left: 3px;
   border-bottom: 1px solid var(--rule);
@@ -92,7 +97,7 @@ button:disabled { cursor: progress; opacity: 0.6; }
   border: none;
   padding: 0 4px;
   font-family: var(--type);
-  font-size: 0.88rem;
+  font-size: var(--fs-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -106,7 +111,7 @@ button:disabled { cursor: progress; opacity: 0.6; }
   border: 1px solid var(--rule);
   color: var(--muted);
   font-family: var(--mono);
-  font-size: 0.65rem;
+  font-size: var(--fs-micro);
   padding: 0;
 }
 .ms.on { background: #5a524c; color: var(--fg-strong); }
@@ -163,8 +168,8 @@ button:disabled { cursor: progress; opacity: 0.6; }
   background: var(--strip);
   z-index: 1;
 }
-.lane-title { font-family: var(--type); color: var(--link); font-size: 0.88rem; }
-.lane-hint { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.lane-title { font-family: var(--type); color: var(--link); font-size: var(--fs-body); }
+.lane-hint { color: var(--muted); font-size: var(--fs-meta); text-transform: uppercase; letter-spacing: 0.08em; }
 .lane-col {
   position: relative;
   display: flex;
@@ -187,10 +192,10 @@ button:disabled { cursor: progress; opacity: 0.6; }
   right: 0;
   text-align: center;
   font-family: var(--mono);
-  font-size: 0.6rem;
+  font-size: var(--fs-micro);
   color: var(--muted);
   pointer-events: none;
 }
 
-.hint { color: var(--muted); font-size: 0.8rem; margin: 0.6rem 0 0; }
+.hint { color: var(--muted); font-size: var(--fs-meta); margin: 0.6rem 0 0; }
 

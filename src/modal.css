@@ -26,12 +26,12 @@
   margin: 0 0 0.7rem;
   font-family: var(--type);
   font-weight: normal;
-  font-size: 1.25rem;
+  font-size: var(--fs-heading);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-strong);
 }
-.modal-body { color: var(--fg); font-size: 0.95rem; line-height: 1.55; }
+.modal-body { color: var(--fg); font-size: var(--fs-body); line-height: 1.55; }
 .modal-body p { margin: 0 0 0.6rem; }
 .modal-footer {
   display: flex;
@@ -53,8 +53,8 @@
 /* ---------- Humanize ---------- */
 .hz-scope { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin-bottom: 0.4rem; font-family: var(--type); }
 .hz-scope input, .hz-checks input { accent-color: var(--link); }
-.hz-scope .check span, .hz-checks .check span { text-transform: none; letter-spacing: 0; font-size: 0.92rem; color: var(--fg); }
-.hz-note { color: var(--muted); font-size: 0.82rem; margin: 0.2rem 0 0.5rem; }
+.hz-scope .check span, .hz-checks .check span { text-transform: none; letter-spacing: 0; font-size: var(--fs-body); color: var(--fg); }
+.hz-note { color: var(--muted); font-size: var(--fs-body); margin: 0.2rem 0 0.5rem; }
 .hz-grid {
   display: grid;
   grid-template-columns: 7.5rem 1fr 11rem;
@@ -62,9 +62,9 @@
   gap: 0.55rem 0.9rem;
   margin: 0.9rem 0 0.4rem;
 }
-.hz-grid label { font-family: var(--type); color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.hz-grid label { font-family: var(--type); color: var(--muted); font-size: var(--fs-label); text-transform: uppercase; letter-spacing: 0.06em; }
 .hz-grid input[type="range"] { width: 100%; accent-color: var(--link); }
-.hz-val { font-family: var(--mono); font-size: 0.82rem; color: var(--fg); }
+.hz-val { font-family: var(--mono); font-size: var(--fs-body); color: var(--fg); }
 .hz-checks { display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.8rem; }
 .humanize-btn { color: var(--muted); }
 .humanize-btn.on { color: var(--link); }
@@ -83,7 +83,7 @@
   border: 3px dashed var(--link);
   pointer-events: none;
   font-family: var(--type);
-  font-size: 1.4rem;
+  font-size: var(--fs-display);
   color: var(--fg);
   text-transform: lowercase;
 }
@@ -100,7 +100,7 @@
   color: var(--fg);
   border: 1px solid var(--panel-border);
   font-family: var(--mono);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   padding: 0.5rem;
   word-break: break-all;
 }
@@ -108,16 +108,16 @@
 .help-steps { margin: 0.25rem 0 0.75rem 1.25rem; padding: 0; line-height: 1.6; }
 
 /* ---------- Guide ---------- */
-.guide { font-size: 0.95rem; line-height: 1.55; }
+.guide { font-size: var(--fs-body); line-height: 1.55; }
 .guide-summary {
   cursor: pointer;
   font-family: var(--type);
-  font-size: 1.15rem;
+  font-size: var(--fs-heading);
   color: var(--fg-strong);
   list-style: none;
 }
 .guide-summary::-webkit-details-marker { display: none; }
-.guide-toggle { font-size: 0.9rem; color: var(--link); margin-left: 0.6rem; }
+.guide-toggle { font-size: var(--fs-control-sm); color: var(--link); margin-left: 0.6rem; }
 .guide-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
@@ -128,7 +128,7 @@
   font-family: var(--type);
   font-weight: normal;
   color: var(--link);
-  font-size: 1rem;
+  font-size: var(--fs-title);
   margin: 0.8rem 0 0.3rem;
 }
 .guide p, .guide ol { margin: 0 0 0.5rem; }
@@ -137,7 +137,7 @@
 .guide .keys { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; margin: 0 0 0.4rem; }
 .guide .keys dt { font-family: var(--mono); color: var(--fg-strong); }
 .guide .keys dd { margin: 0; }
-.guide-small { color: var(--muted); font-size: 0.85rem; }
+.guide-small { color: var(--muted); font-size: var(--fs-sm); }
 
 /* ---------- Toast (flash confirmations) ---------- */
 .toast {
@@ -153,7 +153,7 @@
   border: 1px solid var(--link);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 6px 24px rgba(0, 0, 0, 0.6);
   font-family: var(--type);
-  font-size: 0.95rem;
+  font-size: var(--fs-body);
   pointer-events: none;
   animation: toast-in 0.15s ease-out;
 }
