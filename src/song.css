@@ -18,7 +18,11 @@
 .song-stats { margin-left: auto; color: var(--muted); font-family: var(--mono); font-size: var(--fs-meta); }
 
 /* bars as small squares (number inside), pattern name underneath */
-.slots { display: flex; flex-wrap: wrap; gap: 0.8rem 0.7rem; }
+.slots { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.8rem 0.7rem; }
+.slot-cell { display: flex; flex-direction: column; align-items: flex-start; width: 64px; }
+/* small remove link under each square's name */
+.app .slot-remove { padding: 0; font-size: var(--fs-micro); color: var(--muted); }
+.app .slot-remove:hover, .app .slot-remove:focus-visible { color: var(--link); }
 .slot {
   display: flex;
   flex-direction: column;
@@ -109,23 +113,56 @@
 .muted-note { color: var(--muted); font-size: var(--fs-body); }
 
 .grid { grid-template-rows: 26px; }
+/* bar header: select button (double-click renames) + × remove */
 .bar-head {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
   height: 26px;
+  border-left: 3px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+  color: var(--muted);
+  font-family: var(--type);
+  font-size: var(--fs-body);
+}
+.bar-head-select {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-align: left;
   white-space: nowrap;
   text-overflow: ellipsis;
   padding: 0 6px;
   background: none;
-  border: none;
-  border-left: 3px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  color: var(--muted);
-  font-family: var(--type);
-  font-size: var(--fs-body);
+  border: 0;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
 .bar-head:hover { color: var(--fg-strong); }
+.bar-head-x {
+  flex: none;
+  padding: 0 8px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--fs-body);
+  cursor: pointer;
+  opacity: 0.6;
+}
+.bar-head:hover .bar-head-x { opacity: 1; }
+.bar-head-x:hover, .bar-head-x:focus-visible { color: var(--link); opacity: 1; }
+.bar-head-edit { flex: 1; display: flex; align-items: center; gap: 0.4rem; min-width: 0; padding: 0 6px; }
+.app .bar-head-input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  color: var(--fg-strong);
+  font-family: var(--type);
+  font-size: var(--fs-body);
+  border-bottom-color: var(--link);
+}
 .bar-head.selected { color: var(--link); border-left-color: var(--link); background: rgba(196, 67, 79, 0.1); }
 .bar-head.playing .bar-head-idx { color: var(--fg-strong); }
 .bar-head-idx { font-family: var(--mono); font-size: var(--fs-meta); }

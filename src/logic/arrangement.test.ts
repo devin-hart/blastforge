@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   copyName,
-  addSlot, deleteSlot, ensureSlots, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
+  addSlot, deleteSlot, ensureSlots, renameSlotPattern, selectionAfterDelete, duplicateSlot, fillRow, fillSteps, moveSlot, patternUses, removeUnusedPatterns, renamePattern,
   setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo,
 } from './arrangement';
 import { remapPattern, setCell } from './edits';
@@ -66,6 +66,21 @@ describe('slots', () => {
     expect(p.patterns).toHaveLength(2); // the deleted bar's pattern stays as unused
     expect(unusedPatterns(p)).toHaveLength(1);
     expect(() => deleteSlot(p, 0)).toThrow(/only bar/);
+  });
+
+  it('keeps the same bar selected after deleting another one', () => {
+    expect(selectionAfterDelete(2, 0)).toBe(1); // earlier bar removed: selection shifts left with its bar
+    expect(selectionAfterDelete(2, 3)).toBe(2); // later bar removed: unchanged
+    expect(selectionAfterDelete(2, 2)).toBe(1); // selected bar removed: the one before it
+    expect(selectionAfterDelete(0, 0)).toBe(0);
+  });
+
+  it('renames the pattern a song bar plays', () => {
+    let p = addSlot(createProject(), 0);
+    p = renameSlotPattern(p, 1, '  Outro  ');
+    expect(findPattern(p, p.arrangement[1].patternId).name).toBe('Outro');
+    expect(findPattern(p, p.arrangement[0].patternId).name).not.toBe('Outro');
+    expect(renameSlotPattern(p, 1, '   ')).toBe(p); // blank keeps the old name
   });
 
   it('links slots to a shared pattern without deleting the old one', () => {

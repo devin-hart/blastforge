@@ -21,7 +21,7 @@ import { useGridEdits } from './components/useGridEdits';
 import {
   addSlot, clonePattern,
   copyName, deleteSlot, duplicateSlot, fillRow, insertPatternSlot, moveSlot,
-  removeUnusedPatterns, renamePattern, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode } from './logic/arrangement';
+  removeUnusedPatterns, renamePattern, renameSlotPattern, selectionAfterDelete, setSlotPattern, unusedPatterns, setSlotRepeats, setSlotTempo, type FillMode } from './logic/arrangement';
 import { remapPattern, setTempo, subdivisionFor, toggleMute, toggleSolo } from './logic/edits';
 import { createStore, type Edit } from './logic/history';
 import { loadSession, saveSession } from './logic/persistence';
@@ -145,6 +145,10 @@ export function App() {
 
   // Click-to-hear: the first cell of a grid click/drag plays at its new velocity; the velocity lane plays on release.
   const [laneMode, setLaneMode] = useState<LaneMode>('velocity');
+  const removeBar = (index: number) => {
+    run((p) => deleteSlot(p, index));
+    setSelected(selectionAfterDelete(selected, index));
+  };
   const { selectSlot, onSetCell, onSetNudge, onLaneGestureEnd } = useGridEdits({ store, run, audition, setSelected });
 
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -188,6 +192,9 @@ export function App() {
           tracks={project.tracks}
           selectedSlot={selected}
           onSelectSlot={selectSlot}
+          canRemove={project.arrangement.length > 1}
+          onRemoveSlot={removeBar}
+          onRenameSlot={(i, name) => run((p) => renameSlotPattern(p, i, name))}
           playhead={playhead}
           focusTrack={focused.id}
           onFocus={setFocusTrack}
@@ -214,7 +221,8 @@ export function App() {
         onSubdivision={(sub) => regrid(pattern.timeSignature, sub)}
         onAdd={() => { run((p) => addSlot(p, selected)); setSelected(selected + 1); }}
         onDuplicate={() => { run((p) => duplicateSlot(p, selected)); setSelected(selected + 1); }}
-        onDelete={() => { run((p) => deleteSlot(p, selected)); setSelected(Math.max(0, selected - 1)); }}
+        onDelete={() => removeBar(selected)}
+        onRemoveAt={removeBar}
         onMove={(d) => {
           const to = selected + d;
           if (to < 0 || to >= project.arrangement.length) return;

@@ -50,10 +50,10 @@ export function Guide() {
 
         <section>
           <h3>Bars and the song</h3>
-          <p>The boxes in the <strong>Song</strong> panel are your bars, played left to right. Click one to edit it, <strong>+</strong> adds a new bar after it.</p>
+          <p>The boxes in the <strong>Song</strong> panel are your bars, played left to right. Click one to edit it, <strong>+</strong> adds a new bar after it, and <strong>remove</strong> under a bar takes it out of the song (Ctrl+Z brings it back).</p>
           <p><strong>Repeat</strong> plays a bar several times in a row. <strong>Meter</strong> and <strong>Grid</strong> set the bar's time signature and how finely it is split into steps. <strong>Own tempo</strong> lets a bar run at a different speed.</p>
           <p><strong>Plays</strong> makes a bar use another bar's beat. Bars that share a beat show ⧉ and change together. <strong>[duplicate]</strong> makes a separate copy you can change on its own.</p>
-          <p><strong>Show [1 bar] [2 bars] [4 bars]</strong>, above the grid, sets how many bars you see side by side: 16, 32 or 64 squares at the 16th grid. You can edit any of them; clicking in a bar selects it. Faded bars marked <strong>+ new</strong> aren't in the song yet: click a square in one and it's added.</p>
+          <p><strong>Show [1 bar] [2 bars] [4 bars]</strong>, above the grid, sets how many bars you see side by side: 16, 32 or 64 squares at the 16th grid. You can edit any of them; clicking in a bar selects it. Each bar's label above the grid has an <strong>×</strong> that removes the bar; double-click the name to rename it (Enter saves, Esc cancels). Bars that share a pattern (⧉) share its name too. Faded bars marked <strong>+ new</strong> aren't in the song yet: click a square in one and it's added.</p>
           <p><strong>[loop bar]</strong> makes Play repeat the bars you can see. <strong>[play song]</strong> plays everything.</p>
         </section>
 

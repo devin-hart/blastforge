@@ -105,6 +105,19 @@ export function deleteSlot(project: Project, index: number): Project {
   return withArrangement(project, project.arrangement.filter((_, i) => i !== index));
 }
 
+/** Which bar to select after deleting bar `removed`: the same bar if it survives (shifted left
+ *  when the removed one came before it), else the one before the removed bar. */
+export function selectionAfterDelete(selected: number, removed: number): number {
+  if (removed < selected) return selected - 1;
+  if (removed === selected) return Math.max(0, selected - 1);
+  return selected;
+}
+
+/** Rename the pattern song bar `index` plays (every bar sharing that pattern shows the new name). */
+export function renameSlotPattern(project: Project, index: number, name: string): Project {
+  return renamePattern(project, slotAt(project, index).patternId, name);
+}
+
 export function moveSlot(project: Project, index: number, delta: -1 | 1): Project {
   slotAt(project, index);
   const to = index + delta;

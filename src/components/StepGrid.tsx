@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Hit, Track } from '../types/sequencer';
 import { hitsAt, nextCycleVelocity, primaryHit, stepCountOf } from '../logic/project';
 import { stepsPerBeat, TICKS_PER_STEP } from '../logic/timing';
@@ -13,6 +13,11 @@ interface Props {
   focusTrack: string;
   onFocus: (trackId: string) => void;
   onSelectSlot: (slotIndex: number) => void;
+  /** Remove song bar `slotIndex` (the × in its header). Hidden when false (the song's only bar). */
+  canRemove: boolean;
+  onRemoveSlot: (slotIndex: number) => void;
+  /** Rename the pattern song bar `slotIndex` plays (double-click its header name). */
+  onRenameSlot: (slotIndex: number, name: string) => void;
   /** Set a cell in song bar `slotIndex` (created if it's a placeholder); `group` = one undo step per drag. */
   onSetCell: (slotIndex: number, trackId: string, step: number, velocity: number | null, group: string) => void;
   onGestureEnd: () => void;
@@ -118,22 +123,67 @@ export function StepGrid(props: Props) {
 
   const visible = tracks.filter((t) => !t.hidden);
 
+  // inline rename of a bar header. Enter saves, Esc cancels, clicking away saves. The ref makes
+  // finishing idempotent (a blur can follow Enter/Esc) and always sees the latest typed value.
+  const [editing, setEditingState] = useState<{ slot: number; value: string } | null>(null);
+  const editingRef = useRef<{ slot: number; value: string } | null>(null);
+  const setEditing = (e: { slot: number; value: string } | null) => { editingRef.current = e; setEditingState(e); };
+  const finishRename = (save: boolean) => {
+    const e = editingRef.current;
+    if (!e) return;
+    setEditing(null);
+    if (save) props.onRenameSlot(e.slot, e.value);
+  };
+
   return (
     <div class="grid-scroll">
       <div class="grid" style={{ gridTemplateColumns: gridColumns(segments) }} onContextMenu={(e) => e.preventDefault()} role="grid">
         <div class="grid-corner bar-corner" />
         {segments.map((seg) => (
-          <button
+          <div
             key={`bar-${seg.slotIndex}`}
-            type="button"
             class={`bar-head ${seg.slotIndex === selectedSlot && !seg.placeholder ? 'selected' : ''} ${seg.placeholder ? 'placeholder' : ''} ${playhead?.slotIndex === seg.slotIndex ? 'playing' : ''}`}
             style={{ gridColumn: `span ${stepCountOf(seg.pattern)}` }}
-            onClick={() => props.onSelectSlot(seg.slotIndex)}
-            title={seg.placeholder ? 'Not in the song yet: click a square (or here) to add this bar' : 'Select this bar'}
           >
-            <span class="bar-head-idx">Bar {seg.slotIndex + 1}</span> {seg.placeholder ? '+ new' : seg.pattern.name}
-            {seg.repeats > 1 && <span class="bar-head-meta"> ×{seg.repeats}</span>}
-          </button>
+            {editing?.slot === seg.slotIndex ? (
+              <label class="bar-head-edit">
+                <span class="bar-head-idx">Bar {seg.slotIndex + 1}</span>
+                <input
+                  type="text"
+                  class="bar-head-input"
+                  aria-label={`Name of bar ${seg.slotIndex + 1}`}
+                  value={editing.value}
+                  ref={(el) => { if (el && document.activeElement !== el) { el.focus(); el.select(); } }}
+                  onInput={(e) => setEditing({ slot: seg.slotIndex, value: (e.target as HTMLInputElement).value })}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') finishRename(true);
+                    if (e.key === 'Escape') { e.stopPropagation(); finishRename(false); }
+                  }}
+                  onBlur={() => finishRename(true)}
+                />
+              </label>
+            ) : (
+              <button
+                type="button"
+                class="bar-head-select"
+                onClick={() => props.onSelectSlot(seg.slotIndex)}
+                onDblClick={() => { if (!seg.placeholder) setEditing({ slot: seg.slotIndex, value: seg.pattern.name }); }}
+                title={seg.placeholder ? 'Not in the song yet: click a square (or here) to add this bar' : 'Select this bar · double-click to rename'}
+              >
+                <span class="bar-head-idx">Bar {seg.slotIndex + 1}</span> {seg.placeholder ? '+ new' : seg.pattern.name}
+                {seg.repeats > 1 && <span class="bar-head-meta"> ×{seg.repeats}</span>}
+              </button>
+            )}
+            {!seg.placeholder && props.canRemove && editing?.slot !== seg.slotIndex && (
+              <button
+                type="button"
+                class="bar-head-x"
+                aria-label={`Remove bar ${seg.slotIndex + 1}`}
+                title="Remove this bar from the song (Ctrl+Z undoes)"
+                onClick={() => props.onRemoveSlot(seg.slotIndex)}
+              >×</button>
+            )}
+          </div>
         ))}
         <div class="grid-corner" />
         {segments.map((seg, si) => {

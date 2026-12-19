@@ -16,6 +16,8 @@ interface Props {
   onAdd: () => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Remove song bar `index` (the remove link under its square). */
+  onRemoveAt: (index: number) => void;
   onMove: (delta: -1 | 1) => void;
   onRepeats: (n: number) => void;
   onTempo: (bpm: number | null) => void;
@@ -55,8 +57,8 @@ export function BarTimeline(props: Props) {
         {project.arrangement.map((s, i) => {
           const p = findPattern(project, s.patternId);
           return (
+            <div class="slot-cell" key={s.id}>
             <button
-              key={s.id}
               type="button"
               role="tab"
               aria-selected={i === selected}
@@ -72,6 +74,16 @@ export function BarTimeline(props: Props) {
                 {uses(s.patternId) > 1 ? '⧉' : ''}
               </span>
             </button>
+            {project.arrangement.length > 1 && (
+              <button
+                type="button"
+                class="link-btn slot-remove"
+                aria-label={`Remove bar ${i + 1}`}
+                title="Remove this bar from the song (Ctrl+Z undoes)"
+                onClick={() => props.onRemoveAt(i)}
+              >remove</button>
+            )}
+            </div>
           );
         })}
         <button type="button" class="slot add" onClick={props.onAdd} title="Add an empty bar after the selected one">
