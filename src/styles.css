@@ -212,3 +212,25 @@ button:disabled { cursor: progress; opacity: 0.6; }
 
 .hint { color: var(--muted); font-size: var(--fs-meta); margin: 0.6rem 0 0; }
 
+
+/* ---------- Phones: the 150px gutter doesn't fit. Labels go on their own line above
+   their row, nothing is indented, and the drum-name column narrows so a 16-step bar fits. ---------- */
+@media (max-width: 760px) {
+  :root { --label-w: 95px; }
+
+  .transport-files > .file-group:first-child > .section-title,
+  .slot-detail > .this-bar,
+  .preset-group > .section-title,
+  .file-group > .section-title {
+    width: auto;
+    flex-basis: 100%;
+  }
+  .timeline-head > .section-title { width: auto; }
+  .timeline .slots { padding-left: 0; }
+  .slot-detail > .row-break + * { margin-left: 0; }
+  .play { width: auto; margin-right: 0.6rem; }
+
+  .track-label { gap: 1px; padding-right: 3px; }
+  .track-name { padding: 0 2px; }
+  .lane-modes { flex-wrap: wrap; gap: 0 0.4rem; }
+}
