@@ -20,9 +20,21 @@ export interface Segment {
   humanize: HumanizeParams | null;
 }
 
+/** Same breakpoint as the phone layout in styles.css: one 16-step bar exactly fits a 375px screen. */
+const NARROW = '(max-width: 760px)';
+
+/**
+ * Starting bar count: the user's saved choice if there is one, else 1 on a phone (two bars
+ * would scroll sideways) and 2 everywhere else.
+ */
+export function initialViewBars(saved: string | null, narrow: boolean): ViewBars {
+  const v = Number(saved);
+  if (saved !== null && (v === 1 || v === 2 || v === 4)) return v;
+  return narrow ? 1 : 2;
+}
+
 function stored(): ViewBars {
-  const v = Number(localStorage.getItem(KEY));
-  return v === 1 || v === 2 || v === 4 ? v : 2;
+  return initialViewBars(localStorage.getItem(KEY), window.matchMedia(NARROW).matches);
 }
 
 /**
