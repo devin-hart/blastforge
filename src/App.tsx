@@ -157,23 +157,53 @@ export function App() {
         <p class="tagline">black metal drum sequencer · program, preview, export MIDI</p>
       </header>
 
-      <FileBar
-        excludeMuted={excludeMuted}
-        onExcludeMuted={setExcludeMuted}
-        onImportMid={files.importMid}
-        onSaveJson={files.saveJson}
-        onLoadJson={files.loadJson}
-        onCopyLink={files.copyLink}
-        onCopyReaper={() => files.copyForReaper(excludeMuted)}
-        onExport={() => files.exportMid(excludeMuted)}
-      />
-
       {error && (
         <div class="error" role="alert">
           <span>{error}</span>
           <button type="button" class="link-btn" onClick={() => setError(null)}>[ dismiss ]</button>
         </div>
       )}
+
+      <section class="band presets-band">
+        <PresetSection {...{ project, pattern, run, confirm, flash, fail, store, selected, previewing, preview, stopPreview }} />
+      </section>
+
+      <section class="band editor">
+        <PlaybackStrip
+          playing={playing}
+          loading={loading}
+          tempo={project.tempo}
+          onTogglePlay={togglePlay}
+          onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
+          onTempoEnd={() => store.endGroup()}
+          loopBar={loopBar}
+          onLoopBar={setLoopBar}
+          humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
+          onHumanize={() => setHumanizeOpen(true)}
+        >
+          <ViewBarsPicker viewBars={view.viewBars} onChange={view.setViewBars} />
+        </PlaybackStrip>
+        <StepGrid
+          segments={view.segments}
+          tracks={project.tracks}
+          selectedSlot={selected}
+          onSelectSlot={selectSlot}
+          playhead={playhead}
+          focusTrack={focused.id}
+          onFocus={setFocusTrack}
+          onSetCell={onSetCell}
+          onGestureEnd={() => store.endGroup()}
+          onToggleMute={(id) => run((p) => toggleMute(p, id))}
+          onToggleSolo={(id) => run((p) => toggleSolo(p, id))}
+          onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
+          onFirstInteraction={unlock}
+        />
+        {laneMode === 'velocity' ? (
+          <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} mode={laneMode} onMode={setLaneMode} />
+        ) : (
+          <TimingLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetNudge={onSetNudge} onGestureEnd={() => store.endGroup()} mode={laneMode} onMode={setLaneMode} />
+        )}
+      </section>
 
       <BarTimeline
         project={project}
@@ -209,46 +239,16 @@ export function App() {
         }}
       />
 
-      <section class="band editor">
-        <PlaybackStrip
-          playing={playing}
-          loading={loading}
-          tempo={project.tempo}
-          onTogglePlay={togglePlay}
-          onTempo={(bpm) => run((p) => setTempo(p, bpm), 'tempo')}
-          onTempoEnd={() => store.endGroup()}
-          loopBar={loopBar}
-          onLoopBar={setLoopBar}
-          humanizeScope={pattern.humanize ? 'bar' : project.humanize ? 'song' : null}
-          onHumanize={() => setHumanizeOpen(true)}
-        >
-          <ViewBarsPicker viewBars={view.viewBars} onChange={view.setViewBars} />
-        </PlaybackStrip>
-        <PresetSection {...{ project, pattern, run, confirm, flash, fail, store, selected, previewing, preview, stopPreview }} />
-        <StepGrid
-          segments={view.segments}
-          tracks={project.tracks}
-          selectedSlot={selected}
-          onSelectSlot={selectSlot}
-          playhead={playhead}
-          focusTrack={focused.id}
-          onFocus={setFocusTrack}
-          onSetCell={onSetCell}
-          onGestureEnd={() => store.endGroup()}
-          onToggleMute={(id) => run((p) => toggleMute(p, id))}
-          onToggleSolo={(id) => run((p) => toggleSolo(p, id))}
-          onRowMenu={(trackId, x, y) => setMenu({ trackId, x, y })}
-          onFirstInteraction={unlock}
-        />
-        {laneMode === 'velocity' ? (
-          <VelocityLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetCell={onSetCell} onGestureEnd={onLaneGestureEnd} mode={laneMode} onMode={setLaneMode} />
-        ) : (
-          <TimingLane segments={view.segments} track={focused} selectedSlot={selected} onSelectSlot={selectSlot} onSetNudge={onSetNudge} onGestureEnd={() => store.endGroup()} mode={laneMode} onMode={setLaneMode} />
-        )}
-        <p class="hint">
-          New here? See <a href="#how-it-works">[how it works]</a> below.
-        </p>
-      </section>
+      <FileBar
+        excludeMuted={excludeMuted}
+        onExcludeMuted={setExcludeMuted}
+        onImportMid={files.importMid}
+        onSaveJson={files.saveJson}
+        onLoadJson={files.loadJson}
+        onCopyLink={files.copyLink}
+        onCopyReaper={() => files.copyForReaper(excludeMuted)}
+        onExport={() => files.exportMid(excludeMuted)}
+      />
 
       <Guide />
 

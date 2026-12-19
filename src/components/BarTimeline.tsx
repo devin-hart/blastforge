@@ -45,6 +45,7 @@ export function BarTimeline(props: Props) {
 
   return (
     <div class="timeline band">
+      <div class="song-col">
       <div class="timeline-head">
         <span class="section-title">Song</span>
         <span class="song-stats">{totalBars} bar{totalBars === 1 ? '' : 's'} · {formatTime(totalSeconds)}</span>
@@ -59,6 +60,7 @@ export function BarTimeline(props: Props) {
               type="button"
               role="tab"
               aria-selected={i === selected}
+              title={p.name}
               class={`slot ${i === selected ? 'selected' : ''} ${props.playingSlot === i ? 'playing' : ''}`}
               onClick={() => props.onSelect(i)}
             >
@@ -72,11 +74,17 @@ export function BarTimeline(props: Props) {
             </button>
           );
         })}
-        <button type="button" class="slot add" onClick={props.onAdd} title="Add an empty bar after the selected one">+</button>
+        <button type="button" class="slot add" onClick={props.onAdd} title="Add an empty bar after the selected one">
+          <span class="slot-idx">+</span>
+        </button>
+      </div>
       </div>
 
-      <div class="slot-detail">
-        <span class="section-title this-bar">This bar</span>
+      <div class="bar-col">
+        <div class="timeline-head">
+          <span class="section-title">This bar</span>
+        </div>
+        <div class="bar-fields">
         <label class="field" title={uses(pattern.id) > 1 ? `Renames the pattern on all ${uses(pattern.id)} bars that play it` : 'Name of the pattern this bar plays'}>
           <span>Pattern name</span>
           <input
@@ -127,7 +135,6 @@ export function BarTimeline(props: Props) {
             ))}
           </select>
         </label>
-        <div class="row-break" />
         <label class="field" title="How many times this bar plays in a row">
           <span>Repeat</span>
           <input type="number" min={1} max={MAX_REPEATS} value={slot.repeats} onChange={(e) => props.onRepeats(val(e))} />
@@ -156,7 +163,7 @@ export function BarTimeline(props: Props) {
             [remove {unused.length} unused]
           </button>
         )}
-        <div class="spacer" />
+        </div>
         <div class="slot-actions">
           <button type="button" class="link-btn" onClick={() => props.onMove(-1)} disabled={selected === 0} title="Move bar left">[&lt; move]</button>
           <button type="button" class="link-btn" onClick={() => props.onMove(1)} disabled={selected === project.arrangement.length - 1} title="Move bar right">[move &gt;]</button>

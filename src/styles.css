@@ -16,35 +16,25 @@
 
 .app { max-width: 1800px; }
 
-/* ---------- Bands: no boxes. Sections are separated by space and one hairline,
-   and every leading label hangs in the same gutter as the track names (--label-w),
-   so the whole page shares one left edge with the grid. ---------- */
+/* ---------- Bands: no boxes. Sections are separated by space and one hairline.
+   Inside a band, groups sit side by side in grid columns, each with its label on top.
+   Page order: presets → play + grid → song / this bar → get it out / project → guide. ---------- */
 .band { padding: 1.1rem 0 1.2rem; border-top: 1px solid var(--rule); }
 .band:first-of-type { border-top: 0; }
-.transport-files > .file-group:first-child > .section-title,
-.timeline-head > .section-title,
-.slot-detail > .this-bar,
-.preset-group > .section-title {
-  flex: none;
-  width: var(--label-w);
-  margin: 0;
-  letter-spacing: 0.1em;
-  white-space: nowrap;
-}
-/* second row of "this bar" starts on the content edge too */
-.slot-detail > .row-break + * { margin-left: var(--label-w); }
+.band .section-title { display: block; margin: 0 0 0.6rem; }
 
 /* ---------- Transport ---------- */
 .transport { font-family: var(--type); }
 .transport-row, .file-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.2rem; }
 .tempo-group { display: flex; align-items: center; gap: 0.6rem; }
+/* get it out | project: two columns, label on top */
 .transport-files {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.6rem 2.5rem;
 }
-.file-group { gap: 0.4rem 0.9rem; }
-.file-group .section-title { margin-right: 0.2rem; }
+.file-group { gap: 0.4rem 0.9rem; align-content: flex-start; }
+.file-group > .section-title { flex-basis: 100%; }
 .file-group .link-btn { font-size: var(--fs-control-sm); }
 
 button:disabled { cursor: progress; opacity: 0.6; }
@@ -213,21 +203,15 @@ button:disabled { cursor: progress; opacity: 0.6; }
 .hint { color: var(--muted); font-size: var(--fs-meta); margin: 0.6rem 0 0; }
 
 
-/* ---------- Phones: the 150px gutter doesn't fit. Labels go on their own line above
-   their row, nothing is indented, and the drum-name column narrows so a 16-step bar fits. ---------- */
+/* ---------- Phones: columns collapse (presets 2-up, everything else stacked) and the
+   drum-name column narrows so a 16-step bar fits a 375px screen. ---------- */
 @media (max-width: 760px) {
   :root { --label-w: 95px; }
 
-  .transport-files > .file-group:first-child > .section-title,
-  .slot-detail > .this-bar,
-  .preset-group > .section-title,
-  .file-group > .section-title {
-    width: auto;
-    flex-basis: 100%;
-  }
-  .timeline-head > .section-title { width: auto; }
-  .timeline .slots { padding-left: 0; }
-  .slot-detail > .row-break + * { margin-left: 0; }
+  /* .app prefix: song.css loads after this file and would otherwise win */
+  .app .transport-files, .app .timeline { grid-template-columns: minmax(0, 1fr); }
+  .app .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .app .bar-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .play { width: auto; margin-right: 0.6rem; }
 
   .track-label { gap: 1px; padding-right: 3px; }
