@@ -1,16 +1,9 @@
-/* BlastForge — dirthaven.net demo-tape look (black strip, muted red bleed, bone text). */
+/* BlastForge — app-specific styles only.
+   The shared look (tokens, backdrop, strip, links, footer, cards, .app shell, .link-btn, .check,
+   inputs, .error) comes from https://dirthaven.net/dh.css, injected by vite.config.ts. */
 :root {
-  --bleed: #5e1a22;
-  --strip: #0e0c0c;
-  --panel: rgba(255, 240, 230, 0.025);
-  --panel-border: rgba(196, 67, 79, 0.22);
-  --rule: rgba(217, 210, 197, 0.1);
-  --fg: #d9d2c5;
-  --fg-strong: #ece6da;
-  --muted: #8a7f78;
-  --link: #c4434f;
-  --type: "Special Elite", "Courier New", Courier, monospace;
-  --mono: Consolas, Monaco, monospace;
+  /* content is max 1800px; keep it inside the strip's solid core (~68%) */
+  --strip-width: 2650px;
 
   --accent: #c4434f;
   --normal: #a8a092;
@@ -19,67 +12,9 @@
   --label-w: 150px;
   --cell-min: 16px;
   --cell-h: 26px;
-
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1.6 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-
-html, body { margin: 0; min-height: 100%; }
-
-body {
-  min-height: 100vh;
-  font-family: Arial, sans-serif;
-  color: var(--fg);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  background:
-    linear-gradient(90deg, transparent 0, rgba(20, 5, 8, 0.5) 12%, rgba(20, 5, 8, 0.5) 88%, transparent 100%),
-    radial-gradient(ellipse at center, transparent 30%, rgba(0, 0, 0, 0.55) 100%),
-    var(--bleed);
-  background-attachment: fixed;
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background-image: var(--grain);
-  opacity: 0.18;
-  mix-blend-mode: overlay;
-}
-
-a { color: var(--link); text-decoration: none; }
-a:hover { color: var(--fg-strong); }
-
-.app {
-  max-width: 1800px;
-  margin: 0 auto;
-  min-height: 100vh;
-  padding: 1.5rem 1.5rem 1rem;
-  background: var(--strip);
-  box-shadow: 0 0 80px 40px var(--strip);
-}
-
-.app-header { margin-bottom: 1rem; }
-.logo {
-  font-family: var(--type);
-  font-weight: normal;
-  font-size: 2.2rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--fg-strong);
-  margin: 0;
-}
-.tagline { margin: 0.1rem 0 0; color: var(--muted); font-family: var(--type); font-size: 0.9rem; }
-
-.dh-card {
-  background: var(--panel);
-  border: 1px solid var(--panel-border);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-}
+.app { max-width: 1800px; }
 
 /* ---------- Transport ---------- */
 .transport { font-family: var(--type); }
@@ -94,49 +29,27 @@ a:hover { color: var(--fg-strong); }
 .file-group .section-title { margin-right: 0.2rem; }
 .file-group .link-btn { font-size: 0.95rem; }
 
-button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: progress; opacity: 0.6; }
 
-.play, .link-btn {
+.play {
   white-space: nowrap;
   background: none;
   border: none;
   padding: 0.2rem 0;
   font-family: var(--type);
   color: var(--link);
-  font-size: 1.05rem;
+  min-width: 7.5em;
+  text-align: left;
+  font-size: 1.25rem;
 }
-.play { min-width: 7.5em; text-align: left; font-size: 1.25rem; }
 .play.is-playing { color: var(--fg-strong); }
-.play:hover, .link-btn:hover { color: var(--fg-strong); }
+.play:hover { color: var(--fg-strong); }
 
 .field { display: flex; align-items: center; gap: 0.45rem; }
-.field span, .check span { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
-.field input, .field select {
-  background: #070606;
-  color: var(--fg);
-  border: 1px solid var(--panel-border);
-  padding: 0.25rem 0.4rem;
-  font-family: var(--mono);
-  font-size: 0.95rem;
-}
+.field span { color: var(--muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
 .field input[type="number"] { width: 4.5em; }
-.bpm-slider { width: 160px; accent-color: var(--link); }
-.check { display: flex; align-items: center; gap: 0.35rem; cursor: pointer; }
-.check input { accent-color: var(--link); }
-
-.error {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  border: 1px solid var(--link);
-  background: rgba(196, 67, 79, 0.12);
-  color: var(--fg-strong);
-  padding: 0.5rem 0.9rem;
-  margin-bottom: 1rem;
-  font-family: var(--mono);
-  font-size: 0.9rem;
-}
+.check { gap: 0.35rem; }
+.bpm-slider { width: 160px; }
 
 /* ---------- Grid ---------- */
 .editor { padding: 0.75rem; }
@@ -281,12 +194,3 @@ button:disabled { cursor: progress; opacity: 0.6; }
 
 .hint { color: var(--muted); font-size: 0.8rem; margin: 0.6rem 0 0; }
 
-.app-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  color: var(--muted);
-  font-size: 0.82rem;
-  padding: 0.5rem 0 0;
-}
-.pipe { color: var(--rule); }
