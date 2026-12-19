@@ -43,18 +43,19 @@ npm run samples    # rebuild public/samples/ from the Muldjord Kit (needs curl +
 | `src/midi/importer.ts` | `.mid` → Project (per-bar grid, micro offsets, repeat merging, unmapped rows). |
 | `src/components/` | StepGrid, VelocityLane, TimingLane (early/late per hit; `LaneModeToggle` switches the two), TransportBar (`FileBar` card at the top; `PlaybackStrip` play/BPM row at the top of the editor card, above presets and grid), BarTimeline, PresetPanel, RowFillMenu, Modal (dialog frame), HumanizeModal, PresetSection (+ SavePresetModal), ShareLinkModal (clipboard fallback for links and Reaper clips), Guide ("How it works"; keep it in sync when UI labels change); hooks `useBarView` (which song bars the grid shows side by side, 1/2/4, placeholders past the end), `useGridEdits` (cell writes by bar + click-to-hear), `useProject`, `useProjectFiles` (import/save/load/drop/share links), `useUserPresets`, `usePlayback` (engine + playhead/follow + preset preview), `useShortcuts`, `useConfirm` (themed confirm, never use `window.confirm`). |
 | `src/styles.css`, `src/song.css`, `src/modal.css` | App-specific only: transport/grid/lanes; timeline/presets/menu; dialogs, humanize, drop overlay. Shared look: see *Shared styles*. |
-| `vite.config.ts` | Preact + `dhCss` plugin (injects the shared `dh.css` link). |
+| `vite.config.ts` | Preact + `dirthaven` plugin (injects the shared `dh.css` and `dh.js`). |
 | `scripts/fetch-samples.sh` | Sample download/convert pipeline; writes `public/samples/manifest.json`. Cache in `scripts/.cache/` (gitignored). |
 | `CREDITS.md` | Sample attribution (required by CC-BY). |
 
-## Shared styles (dh.css)
-The look comes from `https://www.dirthaven.net/dh.css`. **Single source: `public/dh.css` in the dirthaven.net repo.** Don't copy its rules here; change them there.
-- `vite.config.ts` (`dhCss` plugin) injects the `<link>` as the first stylesheet. Build → production URL. Dev → `http://localhost:4321/dh.css` if the dirthaven.net dev server is running, else production (the dev log says which). Override: `DH_CSS=<url> npm run dev`.
-- A `dh.css` change goes live here when the *site* deploys, with no deploy of this app. If this app needs a new shared rule, deploy the site first.
+## Shared styles and templates (dh.css, dh.js)
+The look and shared markup come from the dirthaven.net site: `https://www.dirthaven.net/dh.css` (styles) and `/dh.js` (custom elements such as `<dh-footer>`). **Single source: the dirthaven.net repo** (`public/dh.css`, `src/pages/dh.js.ts`, `src/data/footer.ts`). Don't copy their rules or markup here; change them there.
+- `vite.config.ts` (`dirthaven` plugin) injects `dh.css` as the first stylesheet and `dh.js` as a deferred script. Build → production. Dev → `http://localhost:4321` if the dirthaven.net dev server is running, else production (the dev log says which). Override: `DH_ORIGIN=<origin> npm run dev`.
+- A change to either goes live here when the *site* deploys, with no deploy of this app. If this app needs a new shared rule or element, deploy the site first.
 - `src/styles.css` holds app-specific rules only, and beats `dh.css` on equal specificity (loads after it). The app-shell rules in `dh.css` use `:where(.app)` (zero specificity), so a plain class here always wins.
 - `--strip-width: 2650px` on `:root` keeps the max-1800px content inside the strip's solid core (~68% of the width). Change both together.
-- Footer uses the site markup: `footer.site-footer > ul.footer-links > li`, extra text in `.footer-credit`.
-- Keep the CC-BY sample credit in `.footer-credit`.
+- Footer: `<dh-footer>` renders the site's links and © line. This app's own line goes inside it as `<div class="footer-credit">…</div>`; edit the links in the site repo, not here.
+- `src/types/dh-footer.d.ts` declares `<dh-footer>` for Preact's JSX types.
+- Keep the CC-BY sample credit in the footer line.
 
 ## Gotchas
 - `stepsCount` is derived from time signature × subdivision — never store it.

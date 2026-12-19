@@ -283,15 +283,12 @@ export function App() {
         />
       )}
 
-      <footer class="site-footer">
-        <ul class="footer-links">
-          <li><a href="https://dirthaven.net">[dirthaven.net]</a></li>
-        </ul>
+      <dh-footer>
         <div class="footer-credit">
           samples: <a href="https://github.com/sfzinstruments/DrumGizmo.MuldjordKit">[DrumGizmo Muldjord Kit]</a>{' '}
           by the DrumGizmo team, <a href="https://creativecommons.org/licenses/by/4.0/">[CC-BY-4.0]</a>
         </div>
-      </footer>
+      </dh-footer>
     </div>
   );
 }
