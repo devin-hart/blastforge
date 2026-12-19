@@ -25,7 +25,7 @@ Zero-backend web app that lets anyone program extreme metal drum parts (blasts, 
 | :--- | :--- |
 | Build | Vite + TypeScript |
 | UI | Preact (modules < ~300 lines) |
-| Styling | Plain CSS Grid; dirthaven.net demo-tape look (black strip, muted red `#5e1a22`, bone text `#d9d2c5`, link red `#c4434f`, Special Elite headers) |
+| Styling | Plain CSS Grid; dirthaven.net demo-tape look (black strip, muted red `#5e1a22`, bone text `#d9d2c5`, link red `#c4434f`, Courier New mono headers via `--type`) |
 | Audio | Native Web Audio API (`AudioBufferSourceNode` + lookahead scheduler). No Tone.js. |
 | MIDI | `@tonejs/midi` (read + write) |
 | Persistence | `localStorage` + JSON project export/import |
