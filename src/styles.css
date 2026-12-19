@@ -210,6 +210,8 @@ button:disabled { cursor: progress; opacity: 0.6; }
 
   /* .app prefix: song.css loads after this file and would otherwise win */
   .app .transport-files, .app .timeline { grid-template-columns: minmax(0, 1fr); }
+  /* stacked: song squares first, then the editor for the one you picked */
+  .app .song-col { order: -1; }
   /* phones: force 2 preset columns (names truncate rather than drop to one long list) */
   .app .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .play { width: auto; margin-right: 0.6rem; }

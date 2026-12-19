@@ -47,51 +47,6 @@ export function BarTimeline(props: Props) {
 
   return (
     <div class="timeline band">
-      <div class="song-col">
-      <div class="timeline-head">
-        <span class="section-title">Song</span>
-        <span class="song-stats">{totalBars} bar{totalBars === 1 ? '' : 's'} · {formatTime(totalSeconds)}</span>
-      </div>
-
-      <div class="slots" role="tablist" aria-label="Bars">
-        {project.arrangement.map((s, i) => {
-          const p = findPattern(project, s.patternId);
-          return (
-            <div class="slot-cell" key={s.id}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={i === selected}
-              title={p.name}
-              class={`slot ${i === selected ? 'selected' : ''} ${props.playingSlot === i ? 'playing' : ''}`}
-              onClick={() => props.onSelect(i)}
-            >
-              <span class="slot-idx">{i + 1}</span>
-              <span class="slot-name">{p.name}</span>
-              <span class="slot-meta">
-                {s.repeats > 1 ? `×${s.repeats} ` : ''}
-                {s.tempo !== null ? `♩${s.tempo} ` : ''}
-                {uses(s.patternId) > 1 ? '⧉' : ''}
-              </span>
-            </button>
-            {project.arrangement.length > 1 && (
-              <button
-                type="button"
-                class="link-btn slot-remove"
-                aria-label={`Remove bar ${i + 1}`}
-                title="Remove this bar from the song (Ctrl+Z undoes)"
-                onClick={() => props.onRemoveAt(i)}
-              >remove</button>
-            )}
-            </div>
-          );
-        })}
-        <button type="button" class="slot add" onClick={props.onAdd} title="Add an empty bar after the selected one">
-          <span class="slot-idx">+</span>
-        </button>
-      </div>
-      </div>
-
       <div class="bar-col">
         <div class="timeline-head">
           <span class="section-title">This bar</span>
@@ -183,6 +138,51 @@ export function BarTimeline(props: Props) {
           <button type="button" class="link-btn" onClick={props.onDelete} disabled={project.arrangement.length === 1}>[delete]</button>
         </div>
       </div>
+      <div class="song-col">
+      <div class="timeline-head">
+        <span class="section-title">Song</span>
+        <span class="song-stats">{totalBars} bar{totalBars === 1 ? '' : 's'} · {formatTime(totalSeconds)}</span>
+      </div>
+
+      <div class="slots" role="tablist" aria-label="Bars">
+        {project.arrangement.map((s, i) => {
+          const p = findPattern(project, s.patternId);
+          return (
+            <div class="slot-cell" key={s.id}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={i === selected}
+              title={p.name}
+              class={`slot ${i === selected ? 'selected' : ''} ${props.playingSlot === i ? 'playing' : ''}`}
+              onClick={() => props.onSelect(i)}
+            >
+              <span class="slot-idx">{i + 1}</span>
+              <span class="slot-name">{p.name}</span>
+              <span class="slot-meta">
+                {s.repeats > 1 ? `×${s.repeats} ` : ''}
+                {s.tempo !== null ? `♩${s.tempo} ` : ''}
+                {uses(s.patternId) > 1 ? '⧉' : ''}
+              </span>
+            </button>
+            {project.arrangement.length > 1 && (
+              <button
+                type="button"
+                class="link-btn slot-remove"
+                aria-label={`Remove bar ${i + 1}`}
+                title="Remove this bar from the song (Ctrl+Z undoes)"
+                onClick={() => props.onRemoveAt(i)}
+              >remove</button>
+            )}
+            </div>
+          );
+        })}
+        <button type="button" class="slot add" onClick={props.onAdd} title="Add an empty bar after the selected one">
+          <span class="slot-idx">+</span>
+        </button>
+      </div>
+      </div>
+
     </div>
   );
 }

@@ -9,7 +9,8 @@
   margin: 0;
 }
 /* song | this bar: two columns, each label on top */
-.timeline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 3rem; align-items: start; }
+/* this bar (left, a quarter, never under 280px) | song squares (right) */
+.timeline { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 3fr); gap: 1rem 3rem; align-items: start; }
 .timeline-head { display: flex; align-items: baseline; gap: 1.2rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
 .timeline-head .section-title { margin: 0; }
 .mode-toggle { display: flex; gap: 0.6rem; }
@@ -56,13 +57,13 @@
 .slot.add:hover .slot-idx { color: var(--link); border-color: var(--link); }
 
 /* this bar: fields in a uniform grid, label above each control */
-/* as many 130px fields per row as fit, never more than 4: 4 on desktop, 2-3 on tablets, 2 on phones.
-   The max() is the column width at exactly 4 per row, so it acts as a cap. */
-.bar-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(130px, calc((100% - 3 * 1.2rem) / 4)), 1fr)); gap: 0.9rem 1.2rem; align-items: end; font-family: var(--type); }
-.bar-fields .field { flex-direction: column; align-items: stretch; gap: 0.2rem; }
+/* this bar: a list of rows, label | control. Each .field label dissolves into the two-column grid
+   (display: contents) so every label and control lines up; the checkbox and buttons span both. */
+.bar-fields { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.55rem 1rem; align-items: baseline; font-family: var(--type); }
+.bar-fields .field { display: contents; }
 .bar-fields .field input, .bar-fields .field select { width: 100%; }
-.bar-fields .check { align-self: end; padding-bottom: 0.2rem; }
-.bar-fields .link-btn { justify-self: start; }
+.bar-fields .field input[type="number"] { width: 4.5em; justify-self: start; }
+.bar-fields .check, .bar-fields .link-btn { grid-column: 1 / -1; justify-self: start; }
 .bar-col .link-btn { font-size: var(--fs-control-sm); white-space: nowrap; }
 .bar-col .link-btn:disabled { color: var(--muted); opacity: 0.4; cursor: default; }
 .bar-col .slot-actions { margin-top: 1rem; }
